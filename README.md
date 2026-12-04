@@ -53,7 +53,8 @@ docker-compose.yml  PostgreSQL and MongoDB containers
    // Requirement: multi-table JOIN
    // Lists every order for a customer with its restaurant name and total.
    const GET_ORDERS_FOR_CUSTOMER = `
-     SELECT o.order_id, r.name AS restaurant_name, o.total, o.status
+     SELECT o.order_id, r.name AS restaurant_name,
+            o.subtotal + o.delivery_fee + o.tip AS total, o.status
      FROM orders o
      JOIN restaurants r ON r.restaurant_id = o.restaurant_id
      WHERE o.customer_id = $1
@@ -84,5 +85,19 @@ docker compose exec mongo mongosh -u quickbite -p <MONGO_PASSWORD>
 
 Scripts in `database/sql` and `database/mongo` only run when a database volume is first created.
 To re-run them, reset the data with `docker compose down -v`, then `docker compose up -d`.
+
+### Seed demo data
+
+```bash
+npm install                        # root dev tools: pg, @faker-js/faker
+npm run seed:sql                   # wipe all PostgreSQL tables and load demo data
+npm run seed:sql -- --dry-run      # generate and check the data without a database
+```
+
+The seed creates 15 restaurants across 6 cuisines (10–20 menu items each), 200 customers,
+25 drivers, one manager per restaurant, and about 3,000 orders from the last 6 months.
+It uses a fixed random seed, so it produces the same data on every run apart from timestamps,
+which are relative to the current time. To get a different data set, set `SEED`
+(for example `SEED=7 npm run seed:sql`).
 
 Backend and frontend setup instructions will be added once those apps exist.
