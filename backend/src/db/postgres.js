@@ -9,6 +9,9 @@ import * as Q from '../queries/common.js';
 // precision loss. Our values have 2 decimals and are far below 2^53, so
 // parse them as numbers and the API returns JSON numbers.
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, parseFloat);
+// Keep DATE values as 'YYYY-MM-DD' strings. By default pg turns them into
+// JS Dates at local midnight, which serialize as shifted UTC timestamps.
+pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
 
 export const pool = new pg.Pool({
   connectionString: pgConnectionString(),

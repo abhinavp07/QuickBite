@@ -52,6 +52,30 @@ export function optionalEnum(value, name, allowed) {
   return text;
 }
 
+// Optional calendar date "YYYY-MM-DD"; missing → null.
+export function optionalDate(value, name) {
+  const text = optionalString(value, name, { maxLength: 10 });
+  if (text === null) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const date = match && new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+  if (!date || date.toISOString().slice(0, 10) !== text) {
+    throw new HttpError(400, `${name} must be a date in YYYY-MM-DD format.`);
+  }
+  return text;
+}
+
+// "YYYY-MM-DD" plus n days.
+export function addDays(dateText, n) {
+  const d = new Date(`${dateText}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// Today's date "YYYY-MM-DD" in the given IANA time zone.
+export const todayIn = (timeZone) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date());
+
 // ---------------------------------------------------------------------
 // JSON body values (already typed by express.json, so numbers must be
 // numbers, not numeric strings).

@@ -166,7 +166,15 @@ backend/src/
 | `POST /api/restaurants/:id/menu-items` | Add a menu item: body `{ name, category, price, isAvailable? }` → `201 { menuItem }` |
 | `PUT /api/menu-items/:id` | Replace a menu item's `{ name, category, price, isAvailable }`; `isAvailable: true` restores a soft-deleted item. Past orders keep their old price |
 | `DELETE /api/menu-items/:id` | Never ordered → removed (`result: "deleted"`). Ordered before → soft-deleted with `is_available = false` (`result: "deactivated"`), so order history is kept |
+| `GET /api/analytics/revenue?restaurantId=&start=&end=&groupBy=day\|week` | Sales dashboard: `totals` (revenue, orders, avgOrderValue, customers) and a `series` of `{ periodStart, revenue, orders }` with empty periods as 0 |
+| `GET /api/analytics/top-items?restaurantId=&start=&end=&limit=10` | Best sellers by units sold, using `RANK()` (tied items share a rank), each with `revenueRank` |
+| `GET /api/analytics/driver-leaderboard?start=&end=&rankBy=` | Per driver: deliveries, average delivery minutes, tips, most-served restaurant. Ranked fastest first, or by `deliveries` or `tips` |
 | `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200) |
+
+Analytics count **delivered orders only**, and revenue means `subtotal` (food sales; fees and
+tips are excluded). `start` and `end` are inclusive `YYYY-MM-DD` dates in `APP_TIMEZONE`
+(default `America/New_York`) and default to the last 30 days. Leave out `restaurantId` to
+cover all restaurants.
 
 Tracking events are written to MongoDB after the PostgreSQL change commits. If MongoDB is
 down, the order change still succeeds and `trackingEventLogged` is `false`.

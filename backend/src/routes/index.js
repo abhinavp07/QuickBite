@@ -7,6 +7,7 @@ import users from './users.js';
 import orders from './orders.js';
 import customers from './customers.js';
 import menuItems from './menuItems.js';
+import analytics from './analytics.js';
 
 const router = Router();
 
@@ -17,5 +18,6 @@ router.use('/users', users);
 router.use('/orders', orders);
 router.use('/customers', customers);
 router.use('/menu-items', menuItems);
+router.use('/analytics', analytics);
 
 export default router;
