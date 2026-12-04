@@ -157,7 +157,7 @@ backend/src/
 | --- | --- |
 | `GET /api/health` | Status of both databases (`200` or `503`) |
 | `GET /api/restaurants?search=&cuisine=&priceTier=` | Restaurants matching the optional filters, each with `avgRating` and `reviewCount` from a MongoDB aggregation (both `null` if MongoDB is unreachable) |
-| `GET /api/restaurants/:id/menu?includeUnavailable=` | `{ restaurant, categories: [{ category, items }] }`; only available items unless `includeUnavailable=true` |
+| `GET /api/restaurants/:id/menu?includeUnavailable=` | `{ restaurant, categories: [{ category, items }] }`; only available items unless `includeUnavailable=true`. `restaurant.deliveryFee` is the fee an order would be charged (same SQL rule as order placement) |
 | `GET /api/cuisines` | Cuisine names for the filter dropdown |
 | `GET /api/users` | `{ customers, managers, admins }` for the "Acting as" switcher. Admins come from `ADMIN_NAMES` in `.env` (comma-separated), since the schema has no admin table |
 | `GET /api/drivers?active=` | Drivers for assignment; active only unless `active=false` |
@@ -208,6 +208,11 @@ backend address (default `http://localhost:4000`). All requests go through `src/
 The "Acting as" menu in the navbar loads `/api/users`, groups users by role, and remembers the
 choice in `localStorage`. Choosing a user of another role opens that role's first page. Pages
 check the role only to show the right screen; this is not security.
+
+The customer's cart lives in `CartContext`, saved in `localStorage` per customer. It holds
+items from one restaurant at a time (an order is for one restaurant). Before checkout the cart
+page re-reads the menu, so it shows current prices, flags items that are no longer available,
+and blocks ordering from a closed restaurant; the server still prices the order itself.
 
 | Route | Roles | Page |
 | --- | --- | --- |

@@ -1,5 +1,6 @@
 // SQL for placing, reading and updating orders. Columns are aliased to
 // camelCase for JSON.
+import { DELIVERY_FEE_SQL } from './restaurants.js';
 
 // ---------------------------------------------------------------------
 // Order detail / history (shared SELECT, static text only)
@@ -113,12 +114,12 @@ export const LOCK_MENU_ITEMS_FOR_ORDER = `
 
 // Requirement: CUD #1 — "Place order (transaction)", step 4: insert the
 // order. Starts with subtotal 0 (set in step 6) and status 'placed'.
-// Delivery fee rule: $2.99, or $3.99 for price tier 3-4 restaurants.
+// Delivery fee: DELIVERY_FEE_SQL ($2.99, or $3.99 for price tier 3-4).
 //   $1 customer id   $2 restaurant id   $3 tip
 export const INSERT_ORDER = `
   INSERT INTO orders (customer_id, restaurant_id, status, delivery_fee, tip)
   SELECT $1, r.restaurant_id, 'placed',
-         CASE WHEN r.price_tier >= 3 THEN 3.99 ELSE 2.99 END,
+         ${DELIVERY_FEE_SQL},
          $3
   FROM restaurants r
   WHERE r.restaurant_id = $2

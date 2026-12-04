@@ -1,6 +1,12 @@
 // SQL for restaurants, cuisines and menus. Columns are aliased to camelCase
 // so rows can be returned as JSON directly (matching the MongoDB documents).
 
+// Delivery fee rule, as a SQL expression over a restaurants row aliased "r":
+// $2.99, or $3.99 for price tier 3-4 restaurants. Shared (static text) by
+// GET_RESTAURANT (shown in the cart) and INSERT_ORDER (charged), so the
+// price the customer sees and the price charged can't drift apart.
+export const DELIVERY_FEE_SQL = `CASE WHEN r.price_tier >= 3 THEN 3.99 ELSE 2.99 END`;
+
 // Requirement: User query #1 — "Restaurant search + filters" (restaurants).
 // Every filter is user-controlled and optional, and every value is a bind
 // parameter; a NULL parameter turns its filter off, so this one static
@@ -27,16 +33,18 @@ export const SEARCH_RESTAURANTS = `
 `;
 
 // Requirement: none — supports the "view menu (SQL)" operation.
-// One restaurant's header details for the menu page; no row means 404.
+// One restaurant's header details for the menu page and cart, including the
+// delivery fee an order would be charged; no row means 404.
 export const GET_RESTAURANT = `
-  SELECT restaurant_id AS "restaurantId",
-         name,
-         cuisine,
-         address,
-         price_tier    AS "priceTier",
-         is_open       AS "isOpen"
-  FROM restaurants
-  WHERE restaurant_id = $1;
+  SELECT r.restaurant_id      AS "restaurantId",
+         r.name,
+         r.cuisine,
+         r.address,
+         r.price_tier         AS "priceTier",
+         r.is_open            AS "isOpen",
+         ${DELIVERY_FEE_SQL}  AS "deliveryFee"
+  FROM restaurants r
+  WHERE r.restaurant_id = $1;
 `;
 
 // Requirement: none — supports the "view menu (SQL)" operation.
