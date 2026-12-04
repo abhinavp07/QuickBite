@@ -89,13 +89,22 @@ To re-run them, reset the data with `docker compose down -v`, then `docker compo
 ### Seed demo data
 
 ```bash
-npm install                        # root dev tools: pg, @faker-js/faker
+npm install                        # seed tools: pg, mongodb, @faker-js/faker
+npm run seed                       # both databases (SQL first, then Mongo)
 npm run seed:sql                   # wipe all PostgreSQL tables and load demo data
+npm run seed:mongo                 # rebuild MongoDB from the orders in PostgreSQL
 npm run seed:sql -- --dry-run      # generate and check the data without a database
+npm run seed:mongo -- --dry-run    # same for the MongoDB documents
 ```
 
-The seed creates 15 restaurants across 6 cuisines (10–20 menu items each), 200 customers,
-25 drivers, one manager per restaurant, and about 3,000 orders from the last 6 months.
+The SQL seed creates 15 restaurants across 6 cuisines (10–20 menu items each), 200 customers,
+25 drivers, one manager per restaurant, and about 30,000 orders from the last 6 months.
+
+The Mongo seed reads those orders and creates two collections: `reviews` (about 20,000,
+one per reviewed delivered order) and `delivery_events` (a tracking timeline for every order,
+about 300,000 events). It drops and recreates both collections and creates **no indexes**
+(only MongoDB's automatic `_id` index), so run the index script again after every reseed.
+Always run `seed:mongo` after `seed:sql`, since the documents refer to SQL order ids.
 It uses a fixed random seed, so it produces the same data on every run apart from timestamps,
 which are relative to the current time. To get a different data set, set `SEED`
 (for example `SEED=7 npm run seed:sql`).

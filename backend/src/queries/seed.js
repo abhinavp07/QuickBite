@@ -97,6 +97,31 @@ export const FIND_SUBTOTAL_MISMATCHES = `
   HAVING o.subtotal <> COALESCE(SUM(oi.quantity * oi.unit_price), 0);
 `;
 
+// Requirement: 3+ table JOIN with aggregation (json_agg) — used by
+// scripts/seed-mongo.js so every review and delivery event references a
+// real order. One row per order, with the customer's name, the
+// restaurant's cuisine, and the order's dishes as a JSON array.
+export const GET_ORDERS_FOR_MONGO_SEED = `
+  SELECT o.order_id,
+         o.customer_id,
+         c.name        AS customer_name,
+         o.restaurant_id,
+         r.cuisine,
+         o.driver_id,
+         o.status,
+         o.placed_at,
+         o.delivered_at,
+         json_agg(json_build_object('menuItemId', mi.menu_item_id, 'name', mi.name)
+                  ORDER BY mi.menu_item_id) AS items
+  FROM orders o
+  JOIN customers   c  ON c.customer_id   = o.customer_id
+  JOIN restaurants r  ON r.restaurant_id = o.restaurant_id
+  JOIN order_items oi ON oi.order_id     = o.order_id
+  JOIN menu_items  mi ON mi.menu_item_id = oi.menu_item_id
+  GROUP BY o.order_id, c.name, r.cuisine
+  ORDER BY o.order_id;
+`;
+
 // Requirement: scalar subqueries
 // Row counts for every table, printed as the seed summary.
 export const COUNT_ALL_TABLES = `

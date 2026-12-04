@@ -7,9 +7,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "seed:sql": "node --env-file-if-exists=.env scripts/seed-sql.js"
+    "seed": "npm run seed:sql && npm run seed:mongo",
+    "seed:sql": "node --env-file-if-exists=.env scripts/seed-sql.js",
+    "seed:mongo": "node --env-file-if-exists=.env scripts/seed-mongo.js"
   },
   "dependencies": {
+    "mongodb": "^7.10.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {
