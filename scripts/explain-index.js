@@ -10,7 +10,7 @@
 // Leaves the index in place. Needs `npm run seed:mongo` first.
 
 import { MongoClient } from 'mongodb';
-import { mongoSettings } from './lib/db-config.js';
+import { mongoSettings } from '../backend/src/db/config.js';
 
 const RESTAURANT_ID = Number(process.env.RESTAURANT_ID ?? 5);
 const LIMIT = 10;

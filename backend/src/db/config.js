@@ -1,5 +1,18 @@
-// Database connection settings shared by the scripts in scripts/.
-// Values come from .env (loaded by the npm scripts with --env-file-if-exists).
+// Connection settings, read from environment variables. Used by the backend
+// (src/db/postgres.js, src/db/mongo.js) and by the seed/explain scripts in
+// /scripts, so both connect the same way. This module has no dependencies
+// and does not load .env itself: the backend loads it in src/env.js, the
+// root npm scripts with node --env-file-if-exists.
+
+// HTTP server: port and the browser origins allowed by CORS
+// (comma-separated; the Vite dev server by default).
+export function serverSettings() {
+  return {
+    port: Number(process.env.PORT ?? 4000),
+    corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
+    production: process.env.NODE_ENV === 'production',
+  };
+}
 
 // PostgreSQL: DATABASE_URL, or a URL built from POSTGRES_*.
 export function pgConnectionString() {

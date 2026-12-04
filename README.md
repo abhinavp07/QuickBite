@@ -32,7 +32,7 @@ selected user.
 ## Repository layout
 
 ```
-backend/            Node/Express API
+backend/            Node/Express API (see "Backend" below)
   src/queries/      All SQL query strings (see rules below)
 frontend/           React (Vite) app
 database/sql/       PostgreSQL schema and seed scripts (run automatically on first start)
@@ -123,4 +123,35 @@ It uses a fixed random seed, so it produces the same data on every run apart fro
 which are relative to the current time. To get a different data set, set `SEED`
 (for example `SEED=7 npm run seed:sql`).
 
-Backend and frontend setup instructions will be added once those apps exist.
+### Backend
+
+```bash
+cd backend
+npm install
+npm run dev          # nodemon: restarts on changes in src/
+curl localhost:4000/api/health
+```
+
+The backend reads the repository-root `.env` (via dotenv). `GET /api/health` returns
+`200` when both PostgreSQL and MongoDB respond and `503` otherwise, with each database's
+status in the body.
+
+```
+backend/src/
+  server.js           entry point: loads .env, listens, closes DB connections on shutdown
+  app.js              Express app: CORS, JSON body parsing, /api routes, error handler
+  env.js              loads the root .env
+  db/config.js        connection settings from env (also used by /scripts)
+  db/postgres.js      shared pg Pool, query(), withTransaction()
+  db/mongo.js         shared MongoClient and the reviews / delivery_events collections
+  queries/*.js        all SQL, as named and commented query strings
+  routes/             one router per resource, mounted in routes/index.js
+  middleware/errors.js  HttpError, 404 handler, central JSON error handler
+```
+
+Errors are returned as `{ "error": { "status", "message", "details"? } }`. Throw
+`new HttpError(status, message)` in a route for expected failures. PostgreSQL constraint
+violations are mapped automatically, for example a CHECK failure → `400` with the constraint
+name, and a unique or foreign key conflict → `409`.
+
+Frontend setup instructions will be added once the frontend exists.

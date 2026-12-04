@@ -24,7 +24,7 @@ import { MongoClient } from 'mongodb';
 import { faker } from '@faker-js/faker';
 import * as Q from '../backend/src/queries/seed.js';
 import { generate as generateSqlData } from './seed-sql.js';
-import { pgConnectionString, mongoSettings } from './lib/db-config.js';
+import { pgConnectionString, mongoSettings } from '../backend/src/db/config.js';
 
 // ---------------------------------------------------------------------
 // Settings

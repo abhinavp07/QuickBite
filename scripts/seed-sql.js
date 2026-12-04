@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { faker } from '@faker-js/faker';
 import * as Q from '../backend/src/queries/seed.js';
-import { pgConnectionString } from './lib/db-config.js';
+import { pgConnectionString } from '../backend/src/db/config.js';
 
 // ---------------------------------------------------------------------
 // Settings
