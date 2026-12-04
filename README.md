@@ -149,6 +149,18 @@ backend/src/
   middleware/errors.js  HttpError, 404 handler, central JSON error handler
 ```
 
+#### API endpoints
+
+| Method & path | Returns |
+| --- | --- |
+| `GET /api/health` | Status of both databases (`200` or `503`) |
+| `GET /api/restaurants?search=&cuisine=&priceTier=` | Restaurants matching the optional filters, each with `avgRating` and `reviewCount` from a MongoDB aggregation (both `null` if MongoDB is unreachable) |
+| `GET /api/restaurants/:id/menu?includeUnavailable=` | `{ restaurant, categories: [{ category, items }] }`; only available items unless `includeUnavailable=true` |
+| `GET /api/cuisines` | Cuisine names for the filter dropdown |
+| `GET /api/users` | `{ customers, managers, drivers }` for the "Acting as" switcher |
+
+JSON fields are camelCase. Prices and other money values are numbers.
+
 Errors are returned as `{ "error": { "status", "message", "details"? } }`. Throw
 `new HttpError(status, message)` in a route for expected failures. PostgreSQL constraint
 violations are mapped automatically, for example a CHECK failure → `400` with the constraint

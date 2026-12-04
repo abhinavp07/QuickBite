@@ -266,8 +266,12 @@ function review(o) {
   const tagCount = weighted([[0, 15], [1, 30], [2, 35], [3, 20]]);
   const tags = faker.helpers.arrayElements(tagPool, Math.min(tagCount, tagPool.length));
 
+  // Posted 10 min to 3 days after delivery. For recent orders, where that
+  // would land in the future, pick a random time between delivery and now
+  // instead of clamping (clamping gave many reviews the same createdAt).
   const deliveredAt = o.delivered_at.getTime();
-  const createdAt = Math.min(NOW - MINUTE, deliveredAt + randInt(10 * MINUTE, 72 * HOUR));
+  let createdAt = deliveredAt + randInt(10 * MINUTE, 72 * HOUR);
+  if (createdAt > NOW - MINUTE) createdAt = deliveredAt + randFloat(0, 1) * (NOW - MINUTE - deliveredAt);
 
   // Optional fields are left out entirely (not empty), so shapes vary.
   const doc = {

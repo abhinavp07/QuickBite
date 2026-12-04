@@ -5,6 +5,11 @@ import pg from 'pg';
 import { pgConnectionString } from './config.js';
 import * as Q from '../queries/common.js';
 
+// pg returns NUMERIC (prices, subtotals, fees, tips) as strings to avoid
+// precision loss. Our values have 2 decimals and are far below 2^53, so
+// parse them as numbers and the API returns JSON numbers.
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, parseFloat);
+
 export const pool = new pg.Pool({
   connectionString: pgConnectionString(),
   max: 10,
