@@ -27,3 +27,12 @@ export const formatTag = (tag) => {
 export const roundCents = (value) => Math.round(value * 100) / 100;
 
 export const plural = (n, word, many = `${word}s`) => `${formatCount(n)} ${n === 1 ? word : many}`;
+
+// "just now", "12 min ago", "3 h ago", or the date for anything older than a day.
+export function formatAgo(value, now = Date.now()) {
+  const minutes = Math.round((now - new Date(value)) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return formatDateTime(value);
+}

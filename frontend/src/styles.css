@@ -372,6 +372,67 @@ button.block { width: 100%; padding: 0.7rem; font-weight: 600; }
 .star-input.invalid label:not(.on) { color: #ffc9c9; }
 .star-input-word { margin-left: 0.75rem; font-size: 0.9rem; }
 
+/* ---- Manager pages ---- */
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.page-header h1 { margin-bottom: 0.25rem; }
+.page-header p { margin: 0; }
+.flash { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1rem 0; }
+.flash.ok { background: #ebfbee; border-color: #b2f2bb; }
+button.danger { background: var(--danger); }
+button.danger:hover { background: #a61e1e; }
+.danger-text { color: var(--danger) !important; }
+.card.flush { padding: 0; overflow: hidden; }
+.table-wrap { overflow-x: auto; margin-top: 1rem; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { padding: 0.65rem 1rem; text-align: left; vertical-align: top; }
+.data-table thead th {
+  font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em;
+  background: #fafbfc; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.data-table tbody td { border-bottom: 1px solid var(--border); }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table .num { text-align: right; white-space: nowrap; }
+.data-table .actions-col { text-align: right; white-space: nowrap; }
+.menu-table td { vertical-align: middle; }
+.group-row th {
+  background: var(--bg); font-size: 0.85rem; font-weight: 600; color: var(--text);
+  border-bottom: 1px solid var(--border); padding: 0.4rem 1rem;
+}
+.muted-row td { color: var(--muted); }
+.inline-badge { margin-left: 0.5rem; }
+.row-actions { display: inline-flex; gap: 0.4rem; justify-content: flex-end; flex-wrap: wrap; }
+.row-actions button { padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+.confirm { display: inline-flex; gap: 0.4rem; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.confirm button { padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+.error-row td { background: var(--danger-bg); color: var(--danger); font-size: 0.9rem; padding: 0.5rem 1rem; }
+.empty-cell { text-align: center !important; color: var(--muted); padding: 2rem !important; }
+.editor-row td { background: #fffaf3; }
+.editor-row input:not([type=checkbox]) { width: 100%; min-width: 8rem; }
+.editor-row input[aria-invalid=true] { border-color: var(--danger); }
+.price-input { max-width: 7rem; text-align: right; }
+.field-error { color: var(--danger); font-size: 0.8rem; margin-top: 0.2rem; text-align: left; white-space: normal; }
+.switch { position: relative; display: inline-block; width: 2.4rem; height: 1.35rem; cursor: pointer; vertical-align: middle; }
+.switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; background: #ced4da; border-radius: 999px; transition: background 0.15s; }
+.switch span::after {
+  content: ''; position: absolute; top: 0.15rem; left: 0.15rem; width: 1.05rem; height: 1.05rem;
+  background: #fff; border-radius: 50%; transition: transform 0.15s; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.switch input:checked + span { background: var(--ok); }
+.switch input:checked + span::after { transform: translateX(1.05rem); }
+.switch input:focus-visible + span { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
+.switch input:disabled { cursor: wait; }
+.switch input:disabled + span { opacity: 0.5; }
+.chip-count { margin-left: 0.4rem; font-size: 0.8rem; opacity: 0.7; }
+.orders-table td { font-size: 0.95rem; }
+.busy-row td { opacity: 0.6; }
+.strong-link { font-weight: 600; }
+.compact-list { list-style: none; margin: 0; padding: 0; }
+.driver-select { max-width: 13rem; font-size: 0.9rem; }
+.cancel-form { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-end; }
+.cancel-form input { width: 14rem; font-size: 0.9rem; }
+.hint { margin-top: 0.3rem; }
+
 @media (max-width: 860px) {
   .restaurant-layout, .reviews-layout, .checkout-layout, .order-layout { grid-template-columns: 1fr; }
   .cart-summary, .reviews-layout > .card, .checkout-summary, .tracking-card { position: static; }

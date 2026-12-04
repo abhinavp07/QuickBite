@@ -15,3 +15,12 @@ export const statusTone = (value) => BY_VALUE[value]?.tone ?? 'muted';
 
 // Orders still in progress (the order page refreshes these).
 export const isActiveStatus = (value) => value !== 'delivered' && value !== 'cancelled';
+
+// Button text for moving an order to each status (the API decides which
+// moves are allowed; see nextStatuses on GET /api/restaurants/:id/orders).
+export const ACTION_LABELS = {
+  preparing: 'Start preparing',
+  out_for_delivery: 'Send out for delivery',
+  delivered: 'Mark delivered',
+  cancelled: 'Cancel order',
+};

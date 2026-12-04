@@ -162,11 +162,12 @@ backend/src/
 | `GET /api/users` | `{ customers, managers, admins }` for the "Acting as" switcher. Admins come from `ADMIN_NAMES` in `.env` (comma-separated), since the schema has no admin table |
 | `GET /api/drivers?active=` | Drivers for assignment; active only unless `active=false` |
 | `POST /api/orders` | Place an order: body `{ customerId, restaurantId, items: [{ menuItemId, quantity }], tip? }`. One SQL transaction (prices are taken from the menu, never from the client), then an `ORDER_PLACED` tracking event. `201 { order, trackingEventLogged }` |
-| `GET /api/orders/:id` | One order with restaurant, driver, line items and totals |
+| `GET /api/orders/:id` | One order with customer (name, address), restaurant, driver, line items and totals |
 | `PATCH /api/orders/:id/status` | Body `{ status, reason? }`. Allowed: placed → preparing or cancelled; preparing → out_for_delivery (driver required) or cancelled; out_for_delivery → delivered. Sets `delivered_at` and logs a tracking event. `{ order, trackingEventLogged }` |
 | `PATCH /api/orders/:id/driver` | Body `{ driverId }`; active drivers only, while the order is placed or preparing |
 | `GET /api/orders/:id/tracking` | `{ orderId, status, events }` from `delivery_events`, oldest first |
 | `GET /api/orders/:id/review` | `{ orderId, review }`: the order's review, or `null` if it has none |
+| `GET /api/restaurants/:id/orders?status=&sort=oldest\|newest&limit=&offset=` | A restaurant's orders for its manager. `status` is a comma-separated list (e.g. `placed,preparing`); newest first unless `sort=oldest`. Each order has `nextStatuses` (the moves the status rules allow) and `canAssignDriver`. Also returns `statusCounts` for every status and `total` for the filter |
 | `POST /api/restaurants/:id/menu-items` | Add a menu item: body `{ name, category, price, isAvailable? }` → `201 { menuItem }` |
 | `PUT /api/menu-items/:id` | Replace a menu item's `{ name, category, price, isAvailable }`; `isAvailable: true` restores a soft-deleted item. Past orders keep their old price |
 | `DELETE /api/menu-items/:id` | Never ordered → removed (`result: "deleted"`). Ordered before → soft-deleted with `is_available = false` (`result: "deactivated"`), so order history is kept |

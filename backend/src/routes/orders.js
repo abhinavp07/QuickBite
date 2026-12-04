@@ -5,6 +5,8 @@
 //   PATCH /api/orders/:id/driver     assign a driver
 //   GET   /api/orders/:id/tracking   delivery_events timeline (MongoDB)
 //   GET   /api/orders/:id/review     the order's review or null (handler in routes/reviews.js)
+//   GET   /api/restaurants/:id/orders  incoming orders for a manager (listRestaurantOrders,
+//                                      mounted by routes/restaurants.js)
 //
 // PostgreSQL is the source of truth. MongoDB events are written after the
 // SQL transaction commits; there are no cross-database transactions, so if
@@ -18,8 +20,9 @@ import * as Q from '../queries/orders.js';
 import * as Events from '../queries/delivery-events.mongo.js';
 import { orderReview } from './reviews.js';
 import { ALLOWED_TRANSITIONS, ORDER_STATUSES, DRIVER_ASSIGNABLE_STATUSES } from '../domain/orderStatus.js';
+import { GET_RESTAURANT_ID } from '../queries/menu-items.js';
 import {
-  requireId, requireBody, bodyInt, bodyMoney, bodyEnum, bodyText,
+  requireId, requireBody, bodyInt, bodyMoney, bodyEnum, bodyText, optionalString, optionalInt, optionalEnum,
 } from '../utils/validate.js';
 
 const router = Router();
@@ -122,6 +125,55 @@ router.post('/', async (req, res) => {
   const order = await getOrderOr404(placed.orderId);
   res.status(201).location(`/api/orders/${placed.orderId}`).json({ order, trackingEventLogged });
 });
+
+// What can be done next with an order, from the status rules, so the
+// manager's screen offers exactly the actions the API will accept.
+const withActions = (order) => ({
+  ...order,
+  nextStatuses: ALLOWED_TRANSITIONS[order.status],
+  canAssignDriver: DRIVER_ASSIGNABLE_STATUSES.includes(order.status),
+});
+
+// "?status=placed,preparing" → ['placed', 'preparing']; missing → null (all).
+function parseStatusList(value) {
+  const text = optionalString(value, 'status', { maxLength: 100 });
+  if (text === null) return null;
+  const statuses = [...new Set(text.split(',').map((s) => s.trim()).filter(Boolean))];
+  const unknown = statuses.find((s) => !ORDER_STATUSES.includes(s));
+  if (unknown !== undefined || statuses.length === 0) {
+    throw new HttpError(400, `status must be a comma-separated list of: ${ORDER_STATUSES.join(', ')}.`);
+  }
+  return statuses;
+}
+
+// GET /api/restaurants/:id/orders?status=placed,preparing&sort=oldest|newest&limit=&offset=
+// Requirement: 3+ table op #1 — "Order history/detail" and User query #2 —
+// "order status filter": the restaurant manager's incoming orders.
+// → { restaurantId, orders: [{ ...order, nextStatuses, canAssignDriver }],
+//     total, statusCounts: { placed, preparing, ... }, limit, offset }
+// sort defaults to newest first; "oldest" gives the work queue order.
+export async function listRestaurantOrders(req, res) {
+  const restaurantId = requireId(req.params.id, 'id');
+  const statuses = parseStatusList(req.query.status);
+  const oldestFirst = (optionalEnum(req.query.sort, 'sort', ['oldest', 'newest']) ?? 'newest') === 'oldest';
+  const limit = optionalInt(req.query.limit, 'limit', { min: 1, max: 200 }) ?? 50;
+  const offset = optionalInt(req.query.offset, 'offset', { min: 0 }) ?? 0;
+
+  const [restaurant, orders, counts] = await Promise.all([
+    query(GET_RESTAURANT_ID, [restaurantId]),
+    query(Q.GET_RESTAURANT_ORDERS, [restaurantId, statuses, limit, offset, oldestFirst]),
+    query(Q.COUNT_RESTAURANT_ORDERS_BY_STATUS, [restaurantId]),
+  ]);
+  if (restaurant.rowCount === 0) throw new HttpError(404, `Restaurant ${restaurantId} not found.`);
+
+  const statusCounts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0]));
+  for (const row of counts.rows) statusCounts[row.status] = row.count;
+  const total = (statuses ?? ORDER_STATUSES).reduce((sum, s) => sum + statusCounts[s], 0);
+
+  res.json({
+    restaurantId, orders: orders.rows.map(withActions), total, statusCounts, limit, offset,
+  });
+}
 
 // GET /api/orders/:id
 // Requirement: 3+ table op #1 — "Order history/detail".

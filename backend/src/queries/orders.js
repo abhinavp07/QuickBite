@@ -6,8 +6,9 @@ import { DELIVERY_FEE_SQL } from './restaurants.js';
 // Order detail / history (shared SELECT, static text only)
 // ---------------------------------------------------------------------
 
-// One row per order: totals, restaurant, driver (NULL until assigned) and
-// line items aggregated into JSON. Joins 5 tables; drivers is a LEFT JOIN
+// One row per order: totals, customer (name and delivery address, for the
+// restaurant's incoming orders), restaurant, driver (NULL until assigned) and
+// line items aggregated into JSON. Joins 6 tables; drivers is a LEFT JOIN
 // because orders start unassigned. Combined below with a WHERE clause.
 const ORDER_SELECT = `
   SELECT o.order_id                                AS "orderId",
@@ -19,6 +20,9 @@ const ORDER_SELECT = `
          o.tip,
          o.subtotal + o.delivery_fee + o.tip       AS total,
          o.customer_id                             AS "customerId",
+         json_build_object('customerId', c.customer_id,
+                           'name',       c.name,
+                           'address',    c.address)         AS customer,
          json_build_object('restaurantId', r.restaurant_id,
                            'name',         r.name,
                            'cuisine',      r.cuisine)       AS restaurant,
@@ -35,12 +39,13 @@ const ORDER_SELECT = `
                                     'lineTotal',  oi.quantity * oi.unit_price)
                   ORDER BY mi.name)                AS items
   FROM orders o
+  JOIN customers c         ON c.customer_id   = o.customer_id
   JOIN restaurants r       ON r.restaurant_id = o.restaurant_id
   LEFT JOIN drivers d      ON d.driver_id     = o.driver_id
   JOIN order_items oi      ON oi.order_id     = o.order_id
   JOIN menu_items mi       ON mi.menu_item_id = oi.menu_item_id
 `;
-const ORDER_GROUP_BY = `GROUP BY o.order_id, r.restaurant_id, d.driver_id`;
+const ORDER_GROUP_BY = `GROUP BY o.order_id, c.customer_id, r.restaurant_id, d.driver_id`;
 
 // Requirement: 3+ table op #1 — "Order history/detail" (orders, order_items,
 // menu_items, restaurants, drivers). One order by id; no row means 404.
@@ -62,6 +67,35 @@ export const GET_CUSTOMER_ORDERS = `
   ${ORDER_GROUP_BY}
   ORDER BY o.placed_at DESC, o.order_id DESC
   LIMIT $3 OFFSET $4;
+`;
+
+// Requirement: 3+ table op #1 — "Order history/detail" (orders, order_items,
+// menu_items, restaurants, drivers, customers), and User query #2 — "order
+// status filter" (orders). A restaurant's incoming orders, for its manager.
+//   $1 restaurant id
+//   $2 statuses to include, as a text array, or NULL for all
+//   $3 limit   $4 offset
+//   $5 TRUE = oldest first (the work queue), FALSE = newest first
+// Uses the orders(restaurant_id, placed_at) B-tree index.
+export const GET_RESTAURANT_ORDERS = `
+  ${ORDER_SELECT}
+  WHERE o.restaurant_id = $1
+    AND ($2::text[] IS NULL OR o.status = ANY($2::text[]))
+  ${ORDER_GROUP_BY}
+  ORDER BY CASE WHEN $5::boolean THEN o.placed_at END ASC,
+           o.placed_at DESC,
+           o.order_id
+  LIMIT $3 OFFSET $4;
+`;
+
+// Requirement: User query #2 — "order status filter" (orders).
+// Number of a restaurant's orders in each status, for the filter tabs and
+// for paging through GET_RESTAURANT_ORDERS. Statuses with no orders are absent.
+export const COUNT_RESTAURANT_ORDERS_BY_STATUS = `
+  SELECT status, COUNT(*)::int AS count
+  FROM orders
+  WHERE restaurant_id = $1
+  GROUP BY status;
 `;
 
 // Requirement: User query #2 — "order status filter" (orders).

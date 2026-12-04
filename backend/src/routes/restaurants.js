@@ -8,6 +8,7 @@ import * as Q from '../queries/restaurants.js';
 import { ratingSummaryPipeline } from '../queries/reviews.mongo.js';
 import { createMenuItem } from './menuItems.js';
 import { listRestaurantReviews, restaurantReviewInsights } from './reviews.js';
+import { listRestaurantOrders } from './orders.js';
 import {
   optionalString, optionalInt, optionalBoolean, requireId, escapeLike,
 } from '../utils/validate.js';
@@ -78,6 +79,9 @@ router.get('/:id/menu', async (req, res) => {
 router.post('/:id/menu-items', createMenuItem);
 
 // Review endpoints scoped to a restaurant — handlers in routes/reviews.js.
+// Incoming orders for the restaurant's manager — handler in routes/orders.js.
+router.get('/:id/orders', listRestaurantOrders);
+
 router.get('/:id/reviews', listRestaurantReviews);
 router.get('/:id/review-insights', restaurantReviewInsights);
 
