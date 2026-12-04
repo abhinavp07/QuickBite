@@ -1,5 +1,7 @@
 // QuickBite — MongoDB indexes.
 // Requirement (NoSQL): "Collections, seed data, index".
+// The first two are the design doc's indexes; the last two support the
+// review endpoints (one review per order, text search).
 //
 // This is a mongosh script, not a Node module. database/mongo is mounted
 // as the mongo container's /docker-entrypoint-initdb.d, so MongoDB runs it
@@ -45,6 +47,28 @@ db.reviews.createIndex(
 db.delivery_events.createIndex(
   { orderId: 1, timestamp: 1 },
   { name: 'orderId_1_timestamp_1' },
+);
+
+// ---------------------------------------------------------------------
+// Additions beyond the design doc's two indexes.
+// ---------------------------------------------------------------------
+
+// reviews: { orderId: 1 } UNIQUE — "one review per order".
+// POST /api/reviews checks for an existing review first, but two requests
+// arriving together could both pass that check; the unique index makes
+// MongoDB reject the second insert (duplicate key, returned as 409).
+// It also makes the "already reviewed?" lookup an index read.
+db.reviews.createIndex(
+  { orderId: 1 },
+  { name: 'orderId_1_unique', unique: true },
+);
+
+// reviews: text index on title, body and tags — GET /api/reviews/search?q=.
+// A collection can have only one text index. Weights rank title matches
+// above tag matches above body matches.
+db.reviews.createIndex(
+  { title: 'text', body: 'text', tags: 'text' },
+  { name: 'reviews_text', weights: { title: 5, tags: 3, body: 1 } },
 );
 
 // Show the result.

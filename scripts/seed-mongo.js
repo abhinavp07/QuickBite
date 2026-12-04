@@ -25,6 +25,10 @@ import { faker } from '@faker-js/faker';
 import * as Q from '../backend/src/queries/seed.js';
 import { generate as generateSqlData } from './seed-sql.js';
 import { pgConnectionString, mongoSettings } from '../backend/src/db/config.js';
+// The fixed 12-tag vocabulary, shared with the API's review form and validation.
+import {
+  POSITIVE_TAGS, NEGATIVE_TAGS, FAST_TAG, SLOW_TAG,
+} from '../backend/src/domain/reviewTags.js';
 
 // ---------------------------------------------------------------------
 // Settings
@@ -48,13 +52,6 @@ const NOW = Date.now();
 const CITY_CENTER = [-84.388, 33.776];
 const RESTAURANT_SPREAD_DEG = 0.03; // restaurants cluster near the center
 const CUSTOMER_SPREAD_DEG = 0.08; // customers live further out
-
-// Fixed tag vocabulary (12 tags).
-const POSITIVE_TAGS = ['hot-food', 'good-portions', 'great-value', 'friendly-driver',
-  'well-packaged', 'authentic', 'would-order-again'];
-const NEGATIVE_TAGS = ['cold-food', 'small-portions', 'missing-item'];
-const FAST_TAG = 'fast-delivery';
-const SLOW_TAG = 'slow-delivery';
 
 const CANCEL_REASONS = ['customer_changed_mind', 'restaurant_too_busy', 'item_unavailable',
   'payment_issue'];

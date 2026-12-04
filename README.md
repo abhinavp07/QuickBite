@@ -109,8 +109,10 @@ Always run `seed:mongo` after `seed:sql`, since the documents refer to SQL order
 ### MongoDB indexes
 
 ```bash
-npm run mongo:indexes   # create reviews {restaurantId: 1, createdAt: -1}
-                        # and delivery_events {orderId: 1, timestamp: 1}
+npm run mongo:indexes   # create reviews {restaurantId: 1, createdAt: -1},
+                        # delivery_events {orderId: 1, timestamp: 1},
+                        # reviews {orderId: 1} unique (one review per order)
+                        # and a reviews text index (title, body, tags) for search
 npm run mongo:explain   # explain() the "10 newest reviews for restaurant 5" query
                         # without and with the reviews index, side by side
 ```
@@ -169,6 +171,11 @@ backend/src/
 | `GET /api/analytics/revenue?restaurantId=&start=&end=&groupBy=day\|week` | Sales dashboard: `totals` (revenue, orders, avgOrderValue, customers) and a `series` of `{ periodStart, revenue, orders }` with empty periods as 0 |
 | `GET /api/analytics/top-items?restaurantId=&start=&end=&limit=10` | Best sellers by units sold, using `RANK()` (tied items share a rank), each with `revenueRank` |
 | `GET /api/analytics/driver-leaderboard?start=&end=&rankBy=` | Per driver: deliveries, average delivery minutes, tips, most-served restaurant. Ranked fastest first, or by `deliveries` or `tips` |
+| `GET /api/restaurants/:id/reviews?page=&limit=` | Newest reviews first (10 per page by default, max 50): `{ total, totalPages, reviews }` |
+| `GET /api/restaurants/:id/review-insights` | `{ reviewCount, avgRating, distribution: [{ stars, count, percent }] (1–5), topTags (5) }` |
+| `POST /api/reviews` | Body `{ orderId, customerId, rating, title?, body?, tags?, dishRatings?: [{ menuItemId, rating }], photos? }`. The order must be the customer's own, delivered, and not yet reviewed. Restaurant, customer name and dish names are taken from PostgreSQL |
+| `GET /api/reviews/tags` | The 12 allowed review tags |
+| `GET /api/reviews/search?q=&restaurantId=&limit=` | Full-text search of title, body and tags, best matches first (needs the text index) |
 | `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200) |
 
 Analytics count **delivered orders only**, and revenue means `subtotal` (food sales; fees and

@@ -7,6 +7,7 @@ import { HttpError } from '../middleware/errors.js';
 import * as Q from '../queries/restaurants.js';
 import { ratingSummaryPipeline } from '../queries/reviews.mongo.js';
 import { createMenuItem } from './menuItems.js';
+import { listRestaurantReviews, restaurantReviewInsights } from './reviews.js';
 import {
   optionalString, optionalInt, optionalBoolean, requireId, escapeLike,
 } from '../utils/validate.js';
@@ -75,5 +76,9 @@ router.get('/:id/menu', async (req, res) => {
 // POST /api/restaurants/:id/menu-items — handler lives with the other menu
 // item routes in routes/menuItems.js.
 router.post('/:id/menu-items', createMenuItem);
+
+// Review endpoints scoped to a restaurant — handlers in routes/reviews.js.
+router.get('/:id/reviews', listRestaurantReviews);
+router.get('/:id/review-insights', restaurantReviewInsights);
 
 export default router;
