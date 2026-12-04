@@ -1,0 +1,88 @@
+# QuickBite
+
+QuickBite is a full-stack restaurant ordering and food delivery app built for a database course.
+It uses two databases side by side: **PostgreSQL** for relational data and **MongoDB** for document data.
+
+## Users
+
+The app has three roles:
+
+| Role | What they do |
+| --- | --- |
+| **Customer** | Browses restaurants and menus, places orders, tracks deliveries |
+| **Restaurant Manager** | Manages their restaurant's menu and handles incoming orders |
+| **Admin** | Oversees restaurants, users, and platform-wide data |
+
+There is **no real authentication**. The frontend has an "acting as" user switcher, stored in
+React context, that lets you pick any existing user. Every API request is made on behalf of the
+selected user.
+
+## Stack
+
+| Layer | Technology |
+| --- | --- |
+| Relational database | PostgreSQL 16 |
+| NoSQL database | MongoDB 7 |
+| Backend | Node.js + Express |
+| SQL access | Raw SQL through the [`pg`](https://node-postgres.com/) library (no ORM) |
+| MongoDB access | Official [`mongodb`](https://www.mongodb.com/docs/drivers/node/current/) Node.js driver |
+| Frontend | React (Vite) |
+| Local databases | Docker Compose |
+
+## Repository layout
+
+```
+backend/            Node/Express API
+  src/queries/      All SQL query strings (see rules below)
+frontend/           React (Vite) app
+database/sql/       PostgreSQL schema and seed scripts (run automatically on first start)
+database/mongo/     MongoDB init and seed scripts (run automatically on first start)
+scripts/            Helper scripts (resetting and seeding the databases, etc.)
+docs/               Course deliverables: ER diagrams, schema notes, reports
+docker-compose.yml  PostgreSQL and MongoDB containers
+.env.example        Template for database credentials and ports
+```
+
+## Project rules
+
+1. **All SQL lives in `backend/src/queries/*.js`** as named, commented query strings.
+   Route handlers and services import these constants; they never build SQL inline.
+2. **Every query has a comment naming which course requirement it satisfies.** For example:
+
+   ```js
+   // Requirement: multi-table JOIN
+   // Lists every order for a customer with its restaurant name and total.
+   const GET_ORDERS_FOR_CUSTOMER = `
+     SELECT o.order_id, r.name AS restaurant_name, o.total, o.status
+     FROM orders o
+     JOIN restaurants r ON r.restaurant_id = o.restaurant_id
+     WHERE o.customer_id = $1
+     ORDER BY o.created_at DESC;
+   `;
+   ```
+
+   Queries always use parameter placeholders (`$1`, `$2`, ...), never string concatenation.
+3. **No hard-coded data in the frontend.** Every restaurant, menu item, user, and order shown in the
+   UI comes from the API, and so do the users in the "acting as" switcher.
+
+## Getting started
+
+Prerequisites: Docker (with Docker Compose) and Node.js.
+
+```bash
+cp .env.example .env        # then edit the passwords in .env
+docker compose up -d        # start PostgreSQL and MongoDB
+docker compose ps           # wait until both services show "healthy"
+```
+
+Connect to the databases:
+
+```bash
+docker compose exec postgres psql -U quickbite -d quickbite
+docker compose exec mongo mongosh -u quickbite -p <MONGO_PASSWORD>
+```
+
+Scripts in `database/sql` and `database/mongo` only run when a database volume is first created.
+To re-run them, reset the data with `docker compose down -v`, then `docker compose up -d`.
+
+Backend and frontend setup instructions will be added once those apps exist.
