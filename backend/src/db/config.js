@@ -16,6 +16,17 @@ export function serverSettings() {
   };
 }
 
+// Administrator users for the "Acting as" switcher. The design doc's schema
+// has no admins table, so admins are configured here instead
+// (ADMIN_NAMES, comma-separated). Ids are positions in that list, from 1.
+export function adminUsers() {
+  return (process.env.ADMIN_NAMES ?? 'Platform Admin')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name, i) => ({ adminId: i + 1, name }));
+}
+
 // PostgreSQL: DATABASE_URL, or a URL built from POSTGRES_*.
 export function pgConnectionString() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;

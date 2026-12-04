@@ -23,13 +23,16 @@ export const LIST_MANAGERS = `
   ORDER BY r.name, m.name;
 `;
 
-// Requirement: none — supports the "Acting as" switcher (drivers).
-// Active drivers first.
+// Requirement: none — supports the Administrator's "assign drivers to
+// orders" screen (drivers are not a switcher role).
+//   $1 TRUE = active drivers only, FALSE = all. Active drivers first.
 export const LIST_DRIVERS = `
   SELECT driver_id    AS "driverId",
          name,
          vehicle_type AS "vehicleType",
+         phone,
          is_active    AS "isActive"
   FROM drivers
+  WHERE is_active OR NOT $1::boolean
   ORDER BY is_active DESC, name;
 `;

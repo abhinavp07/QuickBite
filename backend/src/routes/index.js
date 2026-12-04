@@ -9,6 +9,7 @@ import customers from './customers.js';
 import menuItems from './menuItems.js';
 import analytics from './analytics.js';
 import reviews from './reviews.js';
+import drivers from './drivers.js';
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.use('/customers', customers);
 router.use('/menu-items', menuItems);
 router.use('/analytics', analytics);
 router.use('/reviews', reviews);
+router.use('/drivers', drivers);
 
 export default router;

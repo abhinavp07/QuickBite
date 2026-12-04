@@ -159,7 +159,8 @@ backend/src/
 | `GET /api/restaurants?search=&cuisine=&priceTier=` | Restaurants matching the optional filters, each with `avgRating` and `reviewCount` from a MongoDB aggregation (both `null` if MongoDB is unreachable) |
 | `GET /api/restaurants/:id/menu?includeUnavailable=` | `{ restaurant, categories: [{ category, items }] }`; only available items unless `includeUnavailable=true` |
 | `GET /api/cuisines` | Cuisine names for the filter dropdown |
-| `GET /api/users` | `{ customers, managers, drivers }` for the "Acting as" switcher |
+| `GET /api/users` | `{ customers, managers, admins }` for the "Acting as" switcher. Admins come from `ADMIN_NAMES` in `.env` (comma-separated), since the schema has no admin table |
+| `GET /api/drivers?active=` | Drivers for assignment; active only unless `active=false` |
 | `POST /api/orders` | Place an order: body `{ customerId, restaurantId, items: [{ menuItemId, quantity }], tip? }`. One SQL transaction (prices are taken from the menu, never from the client), then an `ORDER_PLACED` tracking event. `201 { order, trackingEventLogged }` |
 | `GET /api/orders/:id` | One order with restaurant, driver, line items and totals |
 | `PATCH /api/orders/:id/status` | Body `{ status, reason? }`. Allowed: placed → preparing or cancelled; preparing → out_for_delivery (driver required) or cancelled; out_for_delivery → delivered. Sets `delivered_at` and logs a tracking event. `{ order, trackingEventLogged }` |
@@ -193,4 +194,39 @@ Errors are returned as `{ "error": { "status", "message", "details"? } }`. Throw
 violations are mapped automatically, for example a CHECK failure → `400` with the constraint
 name, and a unique or foreign key conflict → `409`.
 
-Frontend setup instructions will be added once the frontend exists.
+## Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173 (the backend must be running)
+```
+
+Vite reads the root `.env`; only `VITE_*` variables reach the browser. `VITE_API_URL` is the
+backend address (default `http://localhost:4000`). All requests go through `src/api.js`.
+
+The "Acting as" menu in the navbar loads `/api/users`, groups users by role, and remembers the
+choice in `localStorage`. Choosing a user of another role opens that role's first page. Pages
+check the role only to show the right screen; this is not security.
+
+| Route | Roles | Page |
+| --- | --- | --- |
+| `/` | all | Restaurant search |
+| `/restaurants/:id` | all | Menu and reviews |
+| `/cart` | Customer | Cart and checkout |
+| `/orders` | Customer | Order history |
+| `/orders/:id` | all | Order detail and tracking |
+| `/manage/orders` | Manager | Incoming orders |
+| `/manage/menu` | Manager | Menu editor |
+| `/dashboard` | Manager, Admin | Sales dashboard (Admin sees all restaurants) |
+| `/drivers` | Admin | Driver leaderboard and assignment |
+
+```
+frontend/src/
+  api.js                 fetch helper (VITE_API_URL, JSON, ApiError)
+  hooks/useApi.js        load an endpoint: { data, error, loading, reload }
+  roles.js               roles and their nav links
+  context/ActingAsContext.jsx
+  components/            Navbar, ActingAsSelect, Layout, RequireRole, Status
+  pages/                 one file per route
+```
