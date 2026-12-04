@@ -158,6 +158,15 @@ backend/src/
 | `GET /api/restaurants/:id/menu?includeUnavailable=` | `{ restaurant, categories: [{ category, items }] }`; only available items unless `includeUnavailable=true` |
 | `GET /api/cuisines` | Cuisine names for the filter dropdown |
 | `GET /api/users` | `{ customers, managers, drivers }` for the "Acting as" switcher |
+| `POST /api/orders` | Place an order: body `{ customerId, restaurantId, items: [{ menuItemId, quantity }], tip? }`. One SQL transaction (prices are taken from the menu, never from the client), then an `ORDER_PLACED` tracking event. `201 { order, trackingEventLogged }` |
+| `GET /api/orders/:id` | One order with restaurant, driver, line items and totals |
+| `PATCH /api/orders/:id/status` | Body `{ status, reason? }`. Allowed: placed → preparing or cancelled; preparing → out_for_delivery (driver required) or cancelled; out_for_delivery → delivered. Sets `delivered_at` and logs a tracking event. `{ order, trackingEventLogged }` |
+| `PATCH /api/orders/:id/driver` | Body `{ driverId }`; active drivers only, while the order is placed or preparing |
+| `GET /api/orders/:id/tracking` | `{ orderId, status, events }` from `delivery_events`, oldest first |
+| `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200) |
+
+Tracking events are written to MongoDB after the PostgreSQL change commits. If MongoDB is
+down, the order change still succeeds and `trackingEventLogged` is `false`.
 
 JSON fields are camelCase. Prices and other money values are numbers.
 

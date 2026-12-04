@@ -43,6 +43,65 @@ export function optionalBoolean(value, name, defaultValue = false) {
   throw new HttpError(400, `${name} must be true or false.`);
 }
 
+// Optional value that must be one of `allowed` (query string); missing → null.
+export function optionalEnum(value, name, allowed) {
+  const text = optionalString(value, name, { maxLength: 50 });
+  if (text !== null && !allowed.includes(text)) {
+    throw new HttpError(400, `${name} must be one of: ${allowed.join(', ')}.`);
+  }
+  return text;
+}
+
+// ---------------------------------------------------------------------
+// JSON body values (already typed by express.json, so numbers must be
+// numbers, not numeric strings).
+// ---------------------------------------------------------------------
+
+// The request body as an object; anything else is a 400.
+export function requireBody(req) {
+  const body = req.body;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw new HttpError(400, 'Request body must be a JSON object.');
+  }
+  return body;
+}
+
+// Required whole number in [min, max].
+export function bodyInt(value, name, { min = 1, max = MAX_INT } = {}) {
+  if (value === undefined || value === null) throw new HttpError(400, `${name} is required.`);
+  if (!Number.isInteger(value)) throw new HttpError(400, `${name} must be a whole number.`);
+  if (value < min || value > max) throw new HttpError(400, `${name} must be between ${min} and ${max}.`);
+  return value;
+}
+
+// Optional money amount in [0, max] with at most 2 decimals; missing → 0.
+// Returned as a fixed-point string so PostgreSQL stores it exactly.
+export function bodyMoney(value, name, { max = 999.99 } = {}) {
+  if (value === undefined || value === null) return '0.00';
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max) {
+    throw new HttpError(400, `${name} must be a number between 0 and ${max}.`);
+  }
+  if (Math.abs(value * 100 - Math.round(value * 100)) > 1e-9) {
+    throw new HttpError(400, `${name} can have at most 2 decimal places.`);
+  }
+  return value.toFixed(2);
+}
+
+// Required string that must be one of `allowed`.
+export function bodyEnum(value, name, allowed) {
+  if (typeof value !== 'string' || !allowed.includes(value)) {
+    throw new HttpError(400, `${name} must be one of: ${allowed.join(', ')}.`);
+  }
+  return value;
+}
+
+// Optional short text; missing or blank → null.
+export function bodyText(value, name, { maxLength = 200 } = {}) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') throw new HttpError(400, `${name} must be text.`);
+  return optionalString(value, name, { maxLength });
+}
+
 // Escapes LIKE / ILIKE wildcards so user text matches literally. The SQL
 // must declare ESCAPE '\'.
 export const escapeLike = (text) => text.replace(/[\\%_]/g, '\\$&');

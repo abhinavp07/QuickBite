@@ -4,6 +4,8 @@ import health from './health.js';
 import restaurants from './restaurants.js';
 import cuisines from './cuisines.js';
 import users from './users.js';
+import orders from './orders.js';
+import customers from './customers.js';
 
 const router = Router();
 
@@ -11,5 +13,7 @@ router.use('/health', health);
 router.use('/restaurants', restaurants);
 router.use('/cuisines', cuisines);
 router.use('/users', users);
+router.use('/orders', orders);
+router.use('/customers', customers);
 
 export default router;
