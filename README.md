@@ -84,13 +84,35 @@ docker compose exec mongo mongosh -u quickbite -p <MONGO_PASSWORD>
 ```
 
 Scripts in `database/sql` and `database/mongo` only run when a database volume is first created.
-To re-run them, reset the data with `docker compose down -v`, then `docker compose up -d`.
+`npm run setup` (below) re-applies them at any time.
+
+### One-command setup
+
+With both containers healthy:
+
+```bash
+npm install        # once: pg, mongodb, @faker-js/faker for the scripts
+npm run setup      # schema → seed:sql → seed:mongo → mongo:indexes
+```
+
+`setup` runs these four scripts in order and stops at the first one that fails. It can be
+re-run at any time, and **it replaces all existing data**:
+
+| Step | Script | What it does |
+| --- | --- | --- |
+| 1 | `npm run db:schema` | Applies [database/sql/01_schema.sql](database/sql/01_schema.sql): drops and recreates the 7 tables (one transaction) |
+| 2 | `npm run seed:sql` | Loads the PostgreSQL demo data |
+| 3 | `npm run seed:mongo` | Rebuilds `reviews` and `delivery_events` from those orders |
+| 4 | `npm run mongo:indexes` | Creates the MongoDB indexes (the seed drops them) |
+
+`db:schema` connects with Node like the seed scripts (`.env` or `DATABASE_URL`), so it needs
+no local `psql`. `mongo:indexes` runs `mongosh` inside the mongo container, so Docker must be
+running.
 
 ### Seed demo data
 
 ```bash
-npm install                        # seed tools: pg, mongodb, @faker-js/faker
-npm run seed                       # both databases (SQL first, then Mongo)
+npm run seed                       # both databases (SQL first, then Mongo), no schema or indexes
 npm run seed:sql                   # wipe all PostgreSQL tables and load demo data
 npm run seed:mongo                 # rebuild MongoDB from the orders in PostgreSQL
 npm run seed:sql -- --dry-run      # generate and check the data without a database

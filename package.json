@@ -7,6 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "setup": "npm run db:schema && npm run seed:sql && npm run seed:mongo && npm run mongo:indexes",
+    "db:schema": "node --env-file-if-exists=.env scripts/apply-schema.js",
     "seed": "npm run seed:sql && npm run seed:mongo",
     "seed:sql": "node --env-file-if-exists=.env scripts/seed-sql.js",
     "seed:mongo": "node --env-file-if-exists=.env scripts/seed-mongo.js",

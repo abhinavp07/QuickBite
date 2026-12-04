@@ -3,7 +3,7 @@
 -- Runs automatically on first start of the postgres container
 -- (mounted at /docker-entrypoint-initdb.d). Safe to re-run by hand
 -- (drops and recreates every table, so all data is lost):
---   docker compose exec -T postgres psql -U quickbite -d quickbite < database/sql/01_schema.sql
+--   npm run db:schema        (or npm run setup to also reseed and index)
 --
 -- Constraints marked "(addition)" are not in the original design notes;
 -- they protect data the app will write but change no columns.
