@@ -163,6 +163,9 @@ backend/src/
 | `PATCH /api/orders/:id/status` | Body `{ status, reason? }`. Allowed: placed → preparing or cancelled; preparing → out_for_delivery (driver required) or cancelled; out_for_delivery → delivered. Sets `delivered_at` and logs a tracking event. `{ order, trackingEventLogged }` |
 | `PATCH /api/orders/:id/driver` | Body `{ driverId }`; active drivers only, while the order is placed or preparing |
 | `GET /api/orders/:id/tracking` | `{ orderId, status, events }` from `delivery_events`, oldest first |
+| `POST /api/restaurants/:id/menu-items` | Add a menu item: body `{ name, category, price, isAvailable? }` → `201 { menuItem }` |
+| `PUT /api/menu-items/:id` | Replace a menu item's `{ name, category, price, isAvailable }`; `isAvailable: true` restores a soft-deleted item. Past orders keep their old price |
+| `DELETE /api/menu-items/:id` | Never ordered → removed (`result: "deleted"`). Ordered before → soft-deleted with `is_available = false` (`result: "deactivated"`), so order history is kept |
 | `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200) |
 
 Tracking events are written to MongoDB after the PostgreSQL change commits. If MongoDB is

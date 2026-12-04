@@ -21,6 +21,29 @@ const PG_ERRORS = {
   23514: [400, 'A value is outside the allowed range.'], // check_violation
   23502: [400, 'A required value is missing.'], // not_null_violation
   '22P02': [400, 'A value has the wrong format.'], // invalid_text_representation
+  22001: [400, 'A value is too long.'], // string_data_right_truncation
+  22003: [400, 'A number is too large.'], // numeric_value_out_of_range
+};
+
+// Clear messages for the named constraints in database/sql/01_schema.sql,
+// so a violation says which field broke which rule. `field` is the API
+// (camelCase) field name.
+const CONSTRAINT_MESSAGES = {
+  customers_email_uq: [409, 'email', 'A customer with this email already exists.'],
+  restaurant_managers_email_uq: [409, 'email', 'A manager with this email already exists.'],
+  restaurants_price_tier_ck: [400, 'priceTier', 'priceTier must be between 1 and 4.'],
+  menu_items_price_ck: [400, 'price', 'price must be greater than 0.'],
+  drivers_vehicle_type_ck: [400, 'vehicleType', 'vehicleType must be car, bike or scooter.'],
+  orders_status_ck: [400, 'status',
+    'status must be placed, preparing, out_for_delivery, delivered or cancelled.'],
+  orders_delivered_after_placed_ck: [400, 'deliveredAt', 'deliveredAt cannot be before placedAt.'],
+  orders_delivered_at_matches_status_ck: [400, 'deliveredAt',
+    'deliveredAt must be set exactly when the status is delivered.'],
+  orders_subtotal_ck: [400, 'subtotal', 'subtotal cannot be negative.'],
+  orders_delivery_fee_ck: [400, 'deliveryFee', 'deliveryFee cannot be negative.'],
+  orders_tip_ck: [400, 'tip', 'tip cannot be negative.'],
+  order_items_quantity_ck: [400, 'quantity', 'quantity must be greater than 0.'],
+  order_items_unit_price_ck: [400, 'unitPrice', 'unitPrice must be greater than 0.'],
 };
 
 function toHttpError(err) {
@@ -30,8 +53,14 @@ function toHttpError(err) {
   if (err.type === 'entity.parse.failed') return new HttpError(400, 'Request body is not valid JSON.');
   if (err.type === 'entity.too.large') return new HttpError(413, 'Request body is too large.');
 
-  // PostgreSQL constraint and type errors: name the constraint so the
-  // client can tell which rule failed (e.g. orders_status_ck).
+  // A named schema constraint: explain the rule and the field.
+  if (err.constraint && CONSTRAINT_MESSAGES[err.constraint]) {
+    const [status, field, message] = CONSTRAINT_MESSAGES[err.constraint];
+    return new HttpError(status, message, { constraint: err.constraint, field });
+  }
+
+  // Other PostgreSQL constraint and type errors: generic message, plus the
+  // constraint name so the client can tell which rule failed.
   if (typeof err.code === 'string' && PG_ERRORS[err.code]) {
     const [status, message] = PG_ERRORS[err.code];
     return new HttpError(status, message, { constraint: err.constraint, column: err.column });

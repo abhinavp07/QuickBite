@@ -6,6 +6,7 @@ import cuisines from './cuisines.js';
 import users from './users.js';
 import orders from './orders.js';
 import customers from './customers.js';
+import menuItems from './menuItems.js';
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.use('/cuisines', cuisines);
 router.use('/users', users);
 router.use('/orders', orders);
 router.use('/customers', customers);
+router.use('/menu-items', menuItems);
 
 export default router;

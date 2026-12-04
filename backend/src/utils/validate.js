@@ -95,6 +95,34 @@ export function bodyEnum(value, name, allowed) {
   return value;
 }
 
+// Required non-blank text (trimmed), at most maxLength characters.
+export function bodyRequiredText(value, name, { maxLength = 200 } = {}) {
+  const text = bodyText(value, name, { maxLength });
+  if (text === null) throw new HttpError(400, `${name} is required.`);
+  return text;
+}
+
+// Required true/false.
+export function bodyBoolean(value, name) {
+  if (typeof value !== 'boolean') throw new HttpError(400, `${name} must be true or false.`);
+  return value;
+}
+
+// Required number with at most 2 decimals that fits NUMERIC(8, 2).
+// The sign is NOT checked here: the database CHECK constraint enforces
+// "price > 0" and the error handler turns a violation into a clear 400.
+// Returned as a fixed-point string so PostgreSQL stores it exactly.
+export function bodyDecimal(value, name, { maxAbs = 999999.99 } = {}) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new HttpError(400, `${name} must be a number.`);
+  }
+  if (Math.abs(value) > maxAbs) throw new HttpError(400, `${name} must be at most ${maxAbs}.`);
+  if (Math.abs(value * 100 - Math.round(value * 100)) > 1e-9) {
+    throw new HttpError(400, `${name} can have at most 2 decimal places.`);
+  }
+  return value.toFixed(2);
+}
+
 // Optional short text; missing or blank → null.
 export function bodyText(value, name, { maxLength = 200 } = {}) {
   if (value === undefined || value === null) return null;

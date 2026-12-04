@@ -6,6 +6,7 @@ import { reviews } from '../db/mongo.js';
 import { HttpError } from '../middleware/errors.js';
 import * as Q from '../queries/restaurants.js';
 import { ratingSummaryPipeline } from '../queries/reviews.mongo.js';
+import { createMenuItem } from './menuItems.js';
 import {
   optionalString, optionalInt, optionalBoolean, requireId, escapeLike,
 } from '../utils/validate.js';
@@ -70,5 +71,9 @@ router.get('/:id/menu', async (req, res) => {
 
   res.json({ restaurant: restaurant.rows[0], categories: menu.rows });
 });
+
+// POST /api/restaurants/:id/menu-items — handler lives with the other menu
+// item routes in routes/menuItems.js.
+router.post('/:id/menu-items', createMenuItem);
 
 export default router;
