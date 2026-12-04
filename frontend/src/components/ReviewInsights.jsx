@@ -1,11 +1,16 @@
+import { lazy, Suspense } from 'react';
 import Stars from './Stars.jsx';
 import { formatCount, formatTag, plural } from '../format.js';
 
-// Review insights (Dynamic Output C): average rating, star distribution and
-// top tags, from GET /api/restaurants/:id/review-insights.
+// The chart library loads only once there is a distribution to draw.
+const StarDistributionChart = lazy(() => import('../charts/StarDistributionChart.jsx'));
+
+// Review Insights (Dynamic Output C, NoSQL access pattern 2): average
+// rating, star distribution chart and top tags, from
+// GET /api/restaurants/:id/review-insights.
 export default function ReviewInsights({ insights }) {
   const { reviewCount, avgRating, distribution, topTags } = insights;
-  if (reviewCount === 0) return <p className="muted">No reviews yet.</p>;
+  if (reviewCount === 0) return <p className="muted insights-empty">No reviews yet, so there are no insights to show.</p>;
 
   return (
     <div className="insights">
@@ -15,26 +20,28 @@ export default function ReviewInsights({ insights }) {
         <div className="muted">{plural(reviewCount, 'review')}</div>
       </div>
 
-      <ul className="distribution" aria-label="Rating distribution">
-        {[...distribution].reverse().map((d) => (
-          <li key={d.stars}>
-            <span className="distribution-label">{d.stars} ★</span>
-            <span className="bar" aria-hidden="true"><span style={{ width: `${d.percent}%` }} /></span>
-            <span className="distribution-value">{d.percent}% <span className="muted">({formatCount(d.count)})</span></span>
-          </li>
-        ))}
-      </ul>
+      <div>
+        <h3 className="insights-heading">Rating distribution</h3>
+        <Suspense fallback={<div className="chart-placeholder small-placeholder muted">Loading chart…</div>}>
+          <StarDistributionChart distribution={distribution} />
+        </Suspense>
+      </div>
 
-      {topTags.length > 0 && (
-        <div>
-          <div className="muted small">Mentioned most</div>
-          <ul className="tag-list">
+      <div>
+        <h3 className="insights-heading">Top tags</h3>
+        {topTags.length === 0 ? (
+          <p className="muted small">No tags yet.</p>
+        ) : (
+          <ol className="top-tags">
             {topTags.map((t) => (
-              <li key={t.tag} className="tag">{formatTag(t.tag)} <span className="muted">{formatCount(t.count)}</span></li>
+              <li key={t.tag}>
+                <span className="tag">{formatTag(t.tag)}</span>
+                <span className="muted small">{formatCount(t.count)} {t.count === 1 ? 'mention' : 'mentions'}</span>
+              </li>
             ))}
-          </ul>
-        </div>
-      )}
+          </ol>
+        )}
+      </div>
     </div>
   );
 }

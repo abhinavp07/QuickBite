@@ -181,6 +181,9 @@ backend/src/
 | `GET /api/reviews/search?q=&restaurantId=&limit=` | Full-text search of title, body and tags, best matches first (needs the text index) |
 | `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200). Delivered orders have `reviewed: true/false` (from MongoDB); other orders, or all of them if MongoDB is down, have `reviewed: null` |
 
+The analytics endpoints also accept `days=` (for example `days=7`) in place of `start`: the last
+N days ending on `end`, counted in `APP_TIMEZONE`. The dashboard's 7/30/90-day presets use it.
+
 Analytics count **delivered orders only**, and revenue means `subtotal` (food sales; fees and
 tips are excluded). `start` and `end` are inclusive `YYYY-MM-DD` dates in `APP_TIMEZONE`
 (default `America/New_York`) and default to the last 30 days. Leave out `restaurantId` to
@@ -228,6 +231,10 @@ and blocks ordering from a closed restaurant; the server still prices the order 
 | `/dashboard` | Manager, Admin | Sales dashboard (Admin sees all restaurants) |
 | `/drivers` | Admin | Driver leaderboard and assignment |
 
+Charts use [Recharts](https://recharts.org). They load only on pages that draw one (the
+dashboard, and the rating chart on a restaurant page). Each chart has a Table view with the
+same numbers.
+
 ```
 frontend/src/
   api.js                 fetch helper (VITE_API_URL, JSON, ApiError)
@@ -235,5 +242,6 @@ frontend/src/
   roles.js               roles and their nav links
   context/ActingAsContext.jsx
   components/            Navbar, ActingAsSelect, Layout, RequireRole, Status
+  charts/                Recharts charts, chart card (Chart/Table), shared chart colors
   pages/                 one file per route
 ```

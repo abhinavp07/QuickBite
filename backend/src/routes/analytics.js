@@ -4,8 +4,9 @@
 //   GET /api/analytics/driver-leaderboard?start=&end=&rankBy=
 //
 // start / end: inclusive dates "YYYY-MM-DD" in the app time zone
-// (APP_TIMEZONE, default America/New_York). Defaults: the last 30 days
-// ending today. restaurantId is optional (omit for all restaurants).
+// (APP_TIMEZONE, default America/New_York). Defaults: end = today, and
+// start = the last `days` days ending on end (days defaults to 30; the
+// dashboard's 7/30/90-day presets send only days). restaurantId is optional (omit for all restaurants).
 // Only delivered orders count. Each response echoes the filters it used.
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
@@ -29,11 +30,12 @@ async function parseFilters(req, { allowRestaurant = true } = {}) {
     ? optionalInt(req.query.restaurantId, 'restaurantId', { min: 1 })
     : null;
   const end = optionalDate(req.query.end, 'end') ?? todayIn(timeZone);
-  const start = optionalDate(req.query.start, 'start') ?? addDays(end, -(DEFAULT_RANGE_DAYS - 1));
+  const days = optionalInt(req.query.days, 'days', { min: 1, max: MAX_RANGE_DAYS }) ?? DEFAULT_RANGE_DAYS;
+  const start = optionalDate(req.query.start, 'start') ?? addDays(end, -(days - 1));
 
   if (start > end) throw new HttpError(400, 'start must be on or before end.');
-  const days = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
-  if (days > MAX_RANGE_DAYS) throw new HttpError(400, `The date range can be at most ${MAX_RANGE_DAYS} days.`);
+  const rangeDays = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
+  if (rangeDays > MAX_RANGE_DAYS) throw new HttpError(400, `The date range can be at most ${MAX_RANGE_DAYS} days.`);
 
   if (restaurantId !== null) {
     const found = await query(GET_RESTAURANT_ID, [restaurantId]);
