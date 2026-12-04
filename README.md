@@ -36,8 +36,8 @@ backend/            Node/Express API
   src/queries/      All SQL query strings (see rules below)
 frontend/           React (Vite) app
 database/sql/       PostgreSQL schema and seed scripts (run automatically on first start)
-database/mongo/     MongoDB init and seed scripts (run automatically on first start)
-scripts/            Helper scripts (resetting and seeding the databases, etc.)
+database/mongo/     MongoDB index script (mongosh; also runs automatically on first start)
+scripts/            Seed, index-explain and other helper scripts (Node)
 docs/               Course deliverables: ER diagrams, schema notes, reports
 docker-compose.yml  PostgreSQL and MongoDB containers
 .env.example        Template for database credentials and ports
@@ -105,6 +105,20 @@ one per reviewed delivered order) and `delivery_events` (a tracking timeline for
 about 300,000 events). It drops and recreates both collections and creates **no indexes**
 (only MongoDB's automatic `_id` index), so run the index script again after every reseed.
 Always run `seed:mongo` after `seed:sql`, since the documents refer to SQL order ids.
+
+### MongoDB indexes
+
+```bash
+npm run mongo:indexes   # create reviews {restaurantId: 1, createdAt: -1}
+                        # and delivery_events {orderId: 1, timestamp: 1}
+npm run mongo:explain   # explain() the "10 newest reviews for restaurant 5" query
+                        # without and with the reviews index, side by side
+```
+
+`mongo:indexes` runs [database/mongo/create-indexes.js](database/mongo/create-indexes.js) with
+`mongosh` inside the mongo container, using the container's own credentials. `mongo:explain`
+drops the reviews index, explains the query, recreates the index, explains again, and leaves
+the index in place. Use `RESTAURANT_ID=3 npm run mongo:explain` to try another restaurant.
 It uses a fixed random seed, so it produces the same data on every run apart from timestamps,
 which are relative to the current time. To get a different data set, set `SEED`
 (for example `SEED=7 npm run seed:sql`).

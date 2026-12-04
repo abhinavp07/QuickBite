@@ -23,7 +23,8 @@ import pg from 'pg';
 import { MongoClient } from 'mongodb';
 import { faker } from '@faker-js/faker';
 import * as Q from '../backend/src/queries/seed.js';
-import { generate as generateSqlData, connectionString as pgConnectionString } from './seed-sql.js';
+import { generate as generateSqlData } from './seed-sql.js';
+import { pgConnectionString, mongoSettings } from './lib/db-config.js';
 
 // ---------------------------------------------------------------------
 // Settings
@@ -331,20 +332,6 @@ function ordersFromSqlSeed() {
 // ---------------------------------------------------------------------
 // Writing
 // ---------------------------------------------------------------------
-function mongoSettings() {
-  const dbName = process.env.MONGO_DB ?? 'quickbite';
-  if (process.env.MONGO_URL) return { url: process.env.MONGO_URL, dbName };
-  const { MONGO_USER, MONGO_PASSWORD } = process.env;
-  if (!MONGO_USER || !MONGO_PASSWORD) {
-    throw new Error('No MongoDB settings found. Copy .env.example to .env (or set MONGO_URL).');
-  }
-  const host = process.env.MONGO_HOST ?? 'localhost';
-  const port = process.env.MONGO_PORT ?? '27017';
-  const url = `mongodb://${encodeURIComponent(MONGO_USER)}:${encodeURIComponent(MONGO_PASSWORD)}`
-    + `@${host}:${port}/?authSource=admin`;
-  return { url, dbName };
-}
-
 // Collects documents and inserts them in batches; in a dry run it only counts.
 class BatchWriter {
   constructor(collection) {

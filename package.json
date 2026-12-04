@@ -9,7 +9,9 @@
   "scripts": {
     "seed": "npm run seed:sql && npm run seed:mongo",
     "seed:sql": "node --env-file-if-exists=.env scripts/seed-sql.js",
-    "seed:mongo": "node --env-file-if-exists=.env scripts/seed-mongo.js"
+    "seed:mongo": "node --env-file-if-exists=.env scripts/seed-mongo.js",
+    "mongo:indexes": "docker compose exec -T mongo sh -c 'mongosh --quiet -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin \"$MONGO_INITDB_DATABASE\" /docker-entrypoint-initdb.d/create-indexes.js'",
+    "mongo:explain": "node --env-file-if-exists=.env scripts/explain-index.js"
   },
   "dependencies": {
     "mongodb": "^7.10.0",

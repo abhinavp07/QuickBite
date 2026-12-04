@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { faker } from '@faker-js/faker';
 import * as Q from '../backend/src/queries/seed.js';
+import { pgConnectionString } from './lib/db-config.js';
 
 // ---------------------------------------------------------------------
 // Settings
@@ -464,20 +465,8 @@ function validate({ orders, orderItems }) {
 // matching the $1..$n unnest() parameters of the bulk INSERT queries.
 const columns = (rows, keys) => keys.map((k) => rows.map((r) => r[k]));
 
-export function connectionString() {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  const { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB } = process.env;
-  if (!POSTGRES_USER || !POSTGRES_PASSWORD || !POSTGRES_DB) {
-    throw new Error('No database settings found. Copy .env.example to .env (or set DATABASE_URL).');
-  }
-  const host = process.env.POSTGRES_HOST ?? 'localhost';
-  const port = process.env.POSTGRES_PORT ?? '5432';
-  return `postgres://${encodeURIComponent(POSTGRES_USER)}:${encodeURIComponent(POSTGRES_PASSWORD)}`
-    + `@${host}:${port}/${encodeURIComponent(POSTGRES_DB)}`;
-}
-
 async function writeToDatabase(data) {
-  const client = new pg.Client({ connectionString: connectionString() });
+  const client = new pg.Client({ connectionString: pgConnectionString() });
   await client.connect();
   try {
     await client.query('BEGIN');
