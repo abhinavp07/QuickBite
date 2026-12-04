@@ -166,6 +166,7 @@ backend/src/
 | `PATCH /api/orders/:id/status` | Body `{ status, reason? }`. Allowed: placed → preparing or cancelled; preparing → out_for_delivery (driver required) or cancelled; out_for_delivery → delivered. Sets `delivered_at` and logs a tracking event. `{ order, trackingEventLogged }` |
 | `PATCH /api/orders/:id/driver` | Body `{ driverId }`; active drivers only, while the order is placed or preparing |
 | `GET /api/orders/:id/tracking` | `{ orderId, status, events }` from `delivery_events`, oldest first |
+| `GET /api/orders/:id/review` | `{ orderId, review }`: the order's review, or `null` if it has none |
 | `POST /api/restaurants/:id/menu-items` | Add a menu item: body `{ name, category, price, isAvailable? }` → `201 { menuItem }` |
 | `PUT /api/menu-items/:id` | Replace a menu item's `{ name, category, price, isAvailable }`; `isAvailable: true` restores a soft-deleted item. Past orders keep their old price |
 | `DELETE /api/menu-items/:id` | Never ordered → removed (`result: "deleted"`). Ordered before → soft-deleted with `is_available = false` (`result: "deactivated"`), so order history is kept |
@@ -177,7 +178,7 @@ backend/src/
 | `POST /api/reviews` | Body `{ orderId, customerId, rating, title?, body?, tags?, dishRatings?: [{ menuItemId, rating }], photos? }`. The order must be the customer's own, delivered, and not yet reviewed. Restaurant, customer name and dish names are taken from PostgreSQL |
 | `GET /api/reviews/tags` | The 12 allowed review tags |
 | `GET /api/reviews/search?q=&restaurantId=&limit=` | Full-text search of title, body and tags, best matches first (needs the text index) |
-| `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200) |
+| `GET /api/customers/:id/orders?status=&limit=&offset=` | Order history, newest first: `{ orders, total, limit, offset }` (limit defaults to 50, max 200). Delivered orders have `reviewed: true/false` (from MongoDB); other orders, or all of them if MongoDB is down, have `reviewed: null` |
 
 Analytics count **delivered orders only**, and revenue means `subtotal` (food sales; fees and
 tips are excluded). `start` and `end` are inclusive `YYYY-MM-DD` dates in `APP_TIMEZONE`

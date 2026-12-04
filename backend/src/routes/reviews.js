@@ -5,7 +5,9 @@
 //   POST /api/reviews                                write a review (customer, delivered order, once)
 //   GET  /api/reviews/search?q=&restaurantId=&limit= text search (optional feature)
 //   GET  /api/reviews/tags                           the allowed tags, for the review form
-// The two /api/restaurants/:id/... handlers are exported and mounted by routes/restaurants.js.
+//   GET  /api/orders/:id/review                      an order's review, or null
+// The /api/restaurants/:id/... handlers are mounted by routes/restaurants.js,
+// and /api/orders/:id/review by routes/orders.js.
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { reviews } from '../db/mongo.js';
@@ -75,6 +77,19 @@ export async function restaurantReviewInsights(req, res) {
     }),
     topTags: result.topTags.map((t) => ({ tag: t._id, count: t.count })),
   });
+}
+
+// GET /api/orders/:id/review
+// Requirement (NoSQL): "App reads/writes NoSQL" — the order page shows the
+// order's review, or the review form if there is none yet (at most one per
+// order, unique { orderId: 1 } index). Unknown orders are a 404.
+// → { orderId, review: {...} | null }
+export async function orderReview(req, res) {
+  const orderId = requireId(req.params.id, 'id');
+  const found = await query(Q.GET_ORDER_FOR_REVIEW, [orderId]);
+  if (found.rowCount === 0) throw new HttpError(404, `Order ${orderId} not found.`);
+  const doc = await reviews.findOne(M.reviewForOrderFilter(orderId));
+  res.json({ orderId, review: doc ? toApiReview(doc) : null });
 }
 
 // GET /api/reviews/tags → ["fast-delivery", ...]

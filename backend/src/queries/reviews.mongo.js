@@ -44,6 +44,13 @@ export const reviewInsightsPipeline = (restaurantId) => [
 // the unique { orderId: 1 } index enforces it.
 export const reviewForOrderFilter = (orderId) => ({ orderId });
 
+// Requirement (NoSQL): "App reads/writes NoSQL" — order history shows which
+// delivered orders already have a review ("Leave a review" vs "Reviewed").
+// One query for a whole page of orders; served by the unique { orderId: 1 }
+// index. Only orderId is returned.
+export const reviewedOrdersFilter = (orderIds) => ({ orderId: { $in: orderIds } });
+export const reviewedOrdersProjection = { _id: 0, orderId: 1 };
+
 // Requirement: none (optional feature) — full-text search over review
 // title, body and tags, using the reviews_text index. Best matches first
 // (textScore), optionally within one restaurant.

@@ -4,6 +4,7 @@
 //   PATCH /api/orders/:id/status     advance or cancel (CUD #2)
 //   PATCH /api/orders/:id/driver     assign a driver
 //   GET   /api/orders/:id/tracking   delivery_events timeline (MongoDB)
+//   GET   /api/orders/:id/review     the order's review or null (handler in routes/reviews.js)
 //
 // PostgreSQL is the source of truth. MongoDB events are written after the
 // SQL transaction commits; there are no cross-database transactions, so if
@@ -15,6 +16,7 @@ import { deliveryEvents } from '../db/mongo.js';
 import { HttpError } from '../middleware/errors.js';
 import * as Q from '../queries/orders.js';
 import * as Events from '../queries/delivery-events.mongo.js';
+import { orderReview } from './reviews.js';
 import { ALLOWED_TRANSITIONS, ORDER_STATUSES, DRIVER_ASSIGNABLE_STATUSES } from '../domain/orderStatus.js';
 import {
   requireId, requireBody, bodyInt, bodyMoney, bodyEnum, bodyText,
@@ -208,5 +210,7 @@ router.get('/:id/tracking', async (req, res) => {
     .toArray();
   res.json({ orderId, status: order.rows[0].status, events });
 });
+
+router.get('/:id/review', orderReview);
 
 export default router;
