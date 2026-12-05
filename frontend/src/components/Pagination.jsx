@@ -1,4 +1,3 @@
-// Previous / Next with "Page X of Y". Hidden when everything fits on one page.
 export default function Pagination({ page, totalPages, onChange, disabled }) {
   if (totalPages <= 1) return null;
   return (

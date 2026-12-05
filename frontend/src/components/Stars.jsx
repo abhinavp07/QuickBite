@@ -1,4 +1,3 @@
-// Read-only star rating, e.g. ★★★★☆ for 4 (rounded to the nearest star).
 export default function Stars({ rating, max = 5 }) {
   const full = Math.round(rating);
   return (

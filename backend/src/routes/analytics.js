@@ -1,13 +1,3 @@
-// Dashboard data (design doc "Dynamic Outputs" A and B).
-//   GET /api/analytics/revenue?restaurantId=&start=&end=&groupBy=day|week
-//   GET /api/analytics/top-items?restaurantId=&start=&end=&limit=10
-//   GET /api/analytics/driver-leaderboard?start=&end=&rankBy=
-//
-// start / end: inclusive dates "YYYY-MM-DD" in the app time zone
-// (APP_TIMEZONE, default America/New_York). Defaults: end = today, and
-// start = the last `days` days ending on end (days defaults to 30; the
-// dashboard's 7/30/90-day presets send only days). restaurantId is optional (omit for all restaurants).
-// Only delivered orders count. Each response echoes the filters it used.
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { serverSettings } from '../db/config.js';
@@ -23,7 +13,6 @@ const router = Router();
 const DEFAULT_RANGE_DAYS = 30;
 const MAX_RANGE_DAYS = 731; // two years
 
-// Parses and checks the filters every analytics endpoint shares.
 async function parseFilters(req, { allowRestaurant = true } = {}) {
   const { timeZone } = serverSettings();
   const restaurantId = allowRestaurant
@@ -45,10 +34,6 @@ async function parseFilters(req, { allowRestaurant = true } = {}) {
 }
 
 // GET /api/analytics/revenue
-// Requirement: Aggregation #2 (revenue over time) + User query #2 (dashboard date range).
-// → { restaurantId, start, end, groupBy, timeZone,
-//     totals: { revenue, orders, avgOrderValue, customers },
-//     series: [{ periodStart, revenue, orders }] }
 router.get('/revenue', async (req, res) => {
   const f = await parseFilters(req);
   const groupBy = optionalEnum(req.query.groupBy, 'groupBy', ['day', 'week']) ?? 'day';
@@ -62,9 +47,6 @@ router.get('/revenue', async (req, res) => {
 });
 
 // GET /api/analytics/top-items
-// Requirement: 3+ table op #2 (sales dashboard / top items) + Aggregation #1 (RANK()).
-// → { restaurantId, start, end, timeZone, limit, items: [{ rank, revenueRank, menuItemId,
-//     name, category, restaurantId, restaurantName, unitsSold, revenue, orders }] }
 router.get('/top-items', async (req, res) => {
   const f = await parseFilters(req);
   const limit = optionalInt(req.query.limit, 'limit', { min: 1, max: 100 }) ?? 10;
@@ -74,18 +56,13 @@ router.get('/top-items', async (req, res) => {
 });
 
 // GET /api/analytics/driver-leaderboard
-// Requirement: Aggregation #2 (driver leaderboard; drivers, orders, restaurants).
-// rankBy: avgDeliveryMinutes (fastest first, default) | deliveries | tips.
-// → { start, end, timeZone, rankBy, drivers: [{ rank, driverId, name, vehicleType, isActive,
-//     deliveries, avgDeliveryMinutes, totalTips, avgTip, restaurantsServed, topRestaurant,
-//     speedRank, deliveriesRank, tipsRank }] }
 router.get('/driver-leaderboard', async (req, res) => {
   const f = await parseFilters(req, { allowRestaurant: false });
   const rankBy = optionalEnum(req.query.rankBy, 'rankBy', ['avgDeliveryMinutes', 'deliveries', 'tips'])
     ?? 'avgDeliveryMinutes';
 
   const { rows } = await query(Q.DRIVER_LEADERBOARD, [null, f.start, f.end, f.timeZone, rankBy]);
-  const { restaurantId, ...filters } = f; // the leaderboard covers all restaurants
+  const { restaurantId, ...filters } = f;
   res.json({ ...filters, rankBy, drivers: rows });
 });
 

@@ -2,8 +2,6 @@ import { useNavigate } from 'react-router';
 import { useActingAs } from '../context/ActingAsContext.jsx';
 import { ROLES } from '../roles.js';
 
-// The "Acting as" dropdown: users grouped by role. Switching to a different
-// role goes to that role's first page.
 export default function ActingAsSelect() {
   const { user, usersByRole, setActingAs, loading, error, reload } = useActingAs();
   const navigate = useNavigate();

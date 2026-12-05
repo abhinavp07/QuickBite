@@ -9,10 +9,6 @@ import { formatPriceTier, plural } from '../format.js';
 // Price tiers allowed by the schema (CHECK price_tier BETWEEN 1 AND 4).
 const PRICE_TIERS = [1, 2, 3, 4];
 
-// "/" — restaurant search (User query #1).
-// GET /api/restaurants?search=&cuisine=&priceTier= re-runs whenever a filter
-// changes; typing is debounced. Filters live in the URL (?q=&cuisine=&tier=)
-// so they survive going to a restaurant and coming back.
 export default function RestaurantsPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
@@ -31,9 +27,7 @@ export default function RestaurantsPage() {
     }, { replace: true });
   };
 
-  // Typing → URL, once typing pauses. `written` remembers what we put in the
-  // URL ourselves, so a URL change from elsewhere (e.g. clicking the
-  // Restaurants link, which clears the filters) can update the box instead.
+  // `written` tracks what we put in the URL so outside URL changes update the box.
   const written = useRef(q);
   useEffect(() => {
     if (debouncedText !== written.current) {

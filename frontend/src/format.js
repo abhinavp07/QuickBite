@@ -1,5 +1,3 @@
-// Display formatting only (no data lives here).
-
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const count = new Intl.NumberFormat('en-US');
 

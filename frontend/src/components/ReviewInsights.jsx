@@ -5,9 +5,6 @@ import { formatCount, formatTag, plural } from '../format.js';
 // The chart library loads only once there is a distribution to draw.
 const StarDistributionChart = lazy(() => import('../charts/StarDistributionChart.jsx'));
 
-// Review Insights (Dynamic Output C, NoSQL access pattern 2): average
-// rating, star distribution chart and top tags, from
-// GET /api/restaurants/:id/review-insights.
 export default function ReviewInsights({ insights }) {
   const { reviewCount, avgRating, distribution, topTags } = insights;
   if (reviewCount === 0) return <p className="muted insights-empty">No reviews yet, so there are no insights to show.</p>;

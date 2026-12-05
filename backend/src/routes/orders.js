@@ -1,17 +1,3 @@
-// Orders:
-//   POST  /api/orders                place an order (CUD #1, one SQL transaction)
-//   GET   /api/orders/:id            order detail
-//   PATCH /api/orders/:id/status     advance or cancel (CUD #2)
-//   PATCH /api/orders/:id/driver     assign a driver
-//   GET   /api/orders/:id/tracking   delivery_events timeline (MongoDB)
-//   GET   /api/orders/:id/review     the order's review or null (handler in routes/reviews.js)
-//   GET   /api/restaurants/:id/orders  incoming orders for a manager (listRestaurantOrders,
-//                                      mounted by routes/restaurants.js)
-//
-// PostgreSQL is the source of truth. MongoDB events are written after the
-// SQL transaction commits; there are no cross-database transactions, so if
-// that write fails the order change still stands and the response says
-// trackingEventLogged: false (see "Tradeoffs" in the design doc).
 import { Router } from 'express';
 import { query, withTransaction } from '../db/postgres.js';
 import { deliveryEvents } from '../db/mongo.js';
@@ -30,7 +16,6 @@ const router = Router();
 const MAX_LINE_ITEMS = 50;
 const MAX_QUANTITY = 20;
 
-// Inserts one delivery event; returns false (and logs) instead of throwing.
 async function logDeliveryEvent(doc) {
   try {
     await deliveryEvents.insertOne(doc);
@@ -47,7 +32,6 @@ async function getOrderOr404(orderId) {
   return rows[0];
 }
 
-// Validates { customerId, restaurantId, items: [{ menuItemId, quantity }], tip? }.
 function parseNewOrder(body) {
   const customerId = bodyInt(body.customerId, 'customerId');
   const restaurantId = bodyInt(body.restaurantId, 'restaurantId');
@@ -75,14 +59,10 @@ function parseNewOrder(body) {
 }
 
 // POST /api/orders
-// Requirement: CUD #1 — "Place order (transaction)" (orders, order_items).
-// Body: { customerId, restaurantId, items: [{ menuItemId, quantity }], tip? }
-// 201 → { order, trackingEventLogged }
 router.post('/', async (req, res) => {
   const { customerId, restaurantId, tip, items } = parseNewOrder(requireBody(req));
   const menuItemIds = items.map((it) => it.menuItemId);
 
-  // BEGIN … COMMIT; any thrown error rolls everything back, so no partial order.
   const placed = await withTransaction(async (db) => {
     const customer = await db.query(Q.GET_CUSTOMER_ID, [customerId]);
     if (customer.rowCount === 0) throw new HttpError(400, `Customer ${customerId} does not exist.`);
@@ -91,7 +71,6 @@ router.post('/', async (req, res) => {
     if (restaurant.rowCount === 0) throw new HttpError(400, `Restaurant ${restaurantId} does not exist.`);
     if (!restaurant.rows[0].isOpen) throw new HttpError(409, 'This restaurant is closed and not taking orders.');
 
-    // Look up current prices (and lock those menu rows until COMMIT).
     const menu = await db.query(Q.LOCK_MENU_ITEMS_FOR_ORDER, [restaurantId, menuItemIds]);
     const byId = new Map(menu.rows.map((m) => [m.menuItemId, m]));
     for (const id of menuItemIds) {
@@ -126,8 +105,6 @@ router.post('/', async (req, res) => {
   res.status(201).location(`/api/orders/${placed.orderId}`).json({ order, trackingEventLogged });
 });
 
-// What can be done next with an order, from the status rules, so the
-// manager's screen offers exactly the actions the API will accept.
 const withActions = (order) => ({
   ...order,
   nextStatuses: ALLOWED_TRANSITIONS[order.status],
@@ -147,11 +124,6 @@ function parseStatusList(value) {
 }
 
 // GET /api/restaurants/:id/orders?status=placed,preparing&sort=oldest|newest&limit=&offset=
-// Requirement: 3+ table op #1 — "Order history/detail" and User query #2 —
-// "order status filter": the restaurant manager's incoming orders.
-// → { restaurantId, orders: [{ ...order, nextStatuses, canAssignDriver }],
-//     total, statusCounts: { placed, preparing, ... }, limit, offset }
-// sort defaults to newest first; "oldest" gives the work queue order.
 export async function listRestaurantOrders(req, res) {
   const restaurantId = requireId(req.params.id, 'id');
   const statuses = parseStatusList(req.query.status);
@@ -176,17 +148,12 @@ export async function listRestaurantOrders(req, res) {
 }
 
 // GET /api/orders/:id
-// Requirement: 3+ table op #1 — "Order history/detail".
 router.get('/:id', async (req, res) => {
   const orderId = requireId(req.params.id, 'id');
   res.json(await getOrderOr404(orderId));
 });
 
 // PATCH /api/orders/:id/status
-// Requirement: CUD #2 — "update/cancel order" (orders), plus a matching
-// delivery_events document (MongoDB write).
-// Body: { status, reason? }  (reason is kept on CANCELLED events)
-// 200 → { order, trackingEventLogged }
 router.patch('/:id/status', async (req, res) => {
   const orderId = requireId(req.params.id, 'id');
   const body = requireBody(req);
@@ -224,9 +191,6 @@ router.patch('/:id/status', async (req, res) => {
 });
 
 // PATCH /api/orders/:id/driver
-// Requirement: CUD #2 — "update/cancel order" (assign driver, an
-// Administrator operation; SQL only, per the design doc).
-// Body: { driverId }  → 200 { order }
 router.patch('/:id/driver', async (req, res) => {
   const orderId = requireId(req.params.id, 'id');
   const driverId = bodyInt(requireBody(req).driverId, 'driverId');
@@ -247,10 +211,6 @@ router.patch('/:id/driver', async (req, res) => {
 });
 
 // GET /api/orders/:id/tracking
-// Requirement (NoSQL): access pattern 3 — "tracking timeline for an order",
-// served by the { orderId: 1, timestamp: 1 } index. PostgreSQL is checked
-// first so unknown orders are a 404, not an empty timeline.
-// → { orderId, status, events: [...] } (oldest first)
 router.get('/:id/tracking', async (req, res) => {
   const orderId = requireId(req.params.id, 'id');
   const order = await query(Q.GET_ORDER_STATUS, [orderId]);

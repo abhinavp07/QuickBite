@@ -1,13 +1,3 @@
-// Reviews (MongoDB `reviews` collection; restaurants, orders and customers
-// are validated in PostgreSQL first, since MongoDB can't enforce foreign keys).
-//   GET  /api/restaurants/:id/reviews?page=&limit=   newest first   (access pattern 1)
-//   GET  /api/restaurants/:id/review-insights        stars, avg, top tags (access pattern 2)
-//   POST /api/reviews                                write a review (customer, delivered order, once)
-//   GET  /api/reviews/search?q=&restaurantId=&limit= text search (optional feature)
-//   GET  /api/reviews/tags                           the allowed tags, for the review form
-//   GET  /api/orders/:id/review                      an order's review, or null
-// The /api/restaurants/:id/... handlers are mounted by routes/restaurants.js,
-// and /api/orders/:id/review by routes/orders.js.
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { reviews } from '../db/mongo.js';
@@ -25,7 +15,6 @@ const router = Router();
 const MAX_TAGS = 5;
 const MAX_PHOTOS = 5;
 
-// MongoDB document → API object (_id becomes a string reviewId).
 const toApiReview = ({ _id, ...rest }) => ({ reviewId: String(_id), ...rest });
 
 async function requireRestaurant(restaurantId) {
@@ -34,9 +23,6 @@ async function requireRestaurant(restaurantId) {
 }
 
 // GET /api/restaurants/:id/reviews?page=1&limit=10
-// Requirement (NoSQL): access pattern 1 — newest reviews for a restaurant,
-// paginated, via the { restaurantId: 1, createdAt: -1 } index.
-// → { restaurantId, page, limit, total, totalPages, reviews: [...] }
 export async function listRestaurantReviews(req, res) {
   const restaurantId = requireId(req.params.id, 'id');
   const page = optionalInt(req.query.page, 'page', { min: 1, max: 1000 }) ?? 1;
@@ -54,10 +40,6 @@ export async function listRestaurantReviews(req, res) {
 }
 
 // GET /api/restaurants/:id/review-insights
-// Requirement (NoSQL): access pattern 2 — rating distribution, average
-// rating and top tags per restaurant (Dynamic Output C).
-// → { restaurantId, reviewCount, avgRating, distribution: [{ stars, count, percent }] (1..5),
-//     topTags: [{ tag, count }] }
 export async function restaurantReviewInsights(req, res) {
   const restaurantId = requireId(req.params.id, 'id');
   await requireRestaurant(restaurantId);
@@ -80,10 +62,6 @@ export async function restaurantReviewInsights(req, res) {
 }
 
 // GET /api/orders/:id/review
-// Requirement (NoSQL): "App reads/writes NoSQL" — the order page shows the
-// order's review, or the review form if there is none yet (at most one per
-// order, unique { orderId: 1 } index). Unknown orders are a 404.
-// → { orderId, review: {...} | null }
 export async function orderReview(req, res) {
   const orderId = requireId(req.params.id, 'id');
   const found = await query(Q.GET_ORDER_FOR_REVIEW, [orderId]);
@@ -92,14 +70,12 @@ export async function orderReview(req, res) {
   res.json({ orderId, review: doc ? toApiReview(doc) : null });
 }
 
-// GET /api/reviews/tags → ["fast-delivery", ...]
+// GET /api/reviews/tags
 router.get('/tags', (req, res) => {
   res.json(REVIEW_TAGS);
 });
 
 // GET /api/reviews/search?q=&restaurantId=&limit=20
-// Full-text search (reviews_text index), best matches first.
-// → { q, restaurantId, reviews: [{ ..., score }] }
 router.get('/search', async (req, res) => {
   const q = optionalString(req.query.q, 'q', { maxLength: 100 });
   if (q === null) throw new HttpError(400, 'q is required.');
@@ -122,7 +98,6 @@ router.get('/search', async (req, res) => {
   res.json({ q, restaurantId, reviews: docs.map(toApiReview) });
 });
 
-// Validates the optional parts of a new review.
 function parseReviewExtras(body) {
   let tags;
   if (body.tags !== undefined) {
@@ -164,13 +139,6 @@ function parseReviewExtras(body) {
 }
 
 // POST /api/reviews
-// Requirement (NoSQL): "App reads/writes NoSQL" — writes: review form
-// ("write review: SQL validation + MongoDB insert").
-// Body: { orderId, customerId, rating (1-5), title?, body?, tags?, dishRatings?: [{ menuItemId, rating }], photos? }
-// Rules: the order exists (404), belongs to customerId (403), is delivered
-// (409), and has no review yet (409). restaurantId and customerName come
-// from PostgreSQL, never from the client.
-// → 201 { review }
 router.post('/', async (req, res) => {
   const body = requireBody(req);
   const orderId = bodyInt(body.orderId, 'orderId');
@@ -180,7 +148,6 @@ router.post('/', async (req, res) => {
   const text = bodyText(body.body, 'body', { maxLength: 2000 });
   const { tags, dishRatings, photos } = parseReviewExtras(body);
 
-  // 1. Validate against PostgreSQL.
   const found = await query(Q.GET_ORDER_FOR_REVIEW, [orderId]);
   if (found.rowCount === 0) throw new HttpError(404, `Order ${orderId} not found.`);
   const order = found.rows[0];
@@ -198,13 +165,11 @@ router.post('/', async (req, res) => {
     });
   }
 
-  // 2. Once per order (friendly check; the unique index is the guarantee).
+  // The unique orderId index also enforces one review per order.
   if (await reviews.findOne(M.reviewForOrderFilter(orderId), { projection: { _id: 1 } })) {
     throw new HttpError(409, 'This order has already been reviewed.');
   }
 
-  // 3. Insert into MongoDB. Same shape as the seed; optional fields are left
-  // out rather than stored empty.
   const doc = {
     restaurantId: order.restaurantId,
     orderId,

@@ -1,5 +1,3 @@
-// Temporary body for pages that are not built yet: what the page is for and
-// which API endpoints it will use. Replace page by page.
 export default function PagePlaceholder({ title, children, endpoints = [] }) {
   return (
     <section>

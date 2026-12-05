@@ -1,13 +1,4 @@
-// SQL used by scripts/seed-sql.js to load demo data into PostgreSQL.
-//
-// Bulk inserts pass one array per column and expand them with unnest(),
-// so each table is loaded with a single parameterized statement instead
-// of thousands of round trips. Primary keys are supplied explicitly so
-// the script knows every id up front; SYNC_SEQUENCES then moves each
-// SERIAL sequence past the highest id so later inserts don't collide.
-
 // Requirement: TRUNCATE with RESTART IDENTITY / CASCADE (idempotent reset)
-// Empties every QuickBite table and resets their SERIAL counters to 1.
 export const TRUNCATE_ALL = `
   TRUNCATE order_items, orders, menu_items, restaurant_managers,
            drivers, restaurants, customers
@@ -15,7 +6,6 @@ export const TRUNCATE_ALL = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts all customers in one statement.
 export const INSERT_CUSTOMERS = `
   INSERT INTO customers (customer_id, name, email, phone, address, created_at)
   SELECT *
@@ -23,7 +13,6 @@ export const INSERT_CUSTOMERS = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts all restaurants in one statement.
 export const INSERT_RESTAURANTS = `
   INSERT INTO restaurants (restaurant_id, name, cuisine, address, price_tier, is_open)
   SELECT *
@@ -31,7 +20,6 @@ export const INSERT_RESTAURANTS = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts one manager per restaurant.
 export const INSERT_MANAGERS = `
   INSERT INTO restaurant_managers (manager_id, restaurant_id, name, email)
   SELECT *
@@ -39,7 +27,6 @@ export const INSERT_MANAGERS = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts every restaurant's menu.
 export const INSERT_MENU_ITEMS = `
   INSERT INTO menu_items (menu_item_id, restaurant_id, name, category, price, is_available)
   SELECT *
@@ -47,7 +34,6 @@ export const INSERT_MENU_ITEMS = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts all delivery drivers.
 export const INSERT_DRIVERS = `
   INSERT INTO drivers (driver_id, name, vehicle_type, phone, is_active)
   SELECT *
@@ -55,7 +41,6 @@ export const INSERT_DRIVERS = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts all orders; driver_id and delivered_at arrays may contain NULLs.
 export const INSERT_ORDERS = `
   INSERT INTO orders (order_id, customer_id, restaurant_id, driver_id, status,
                       placed_at, delivered_at, subtotal, delivery_fee, tip)
@@ -65,7 +50,6 @@ export const INSERT_ORDERS = `
 `;
 
 // Requirement: bulk INSERT with parameterized arrays (unnest)
-// Inserts all order line items, with the unit price charged at order time.
 export const INSERT_ORDER_ITEMS = `
   INSERT INTO order_items (order_id, menu_item_id, quantity, unit_price)
   SELECT *
@@ -73,8 +57,6 @@ export const INSERT_ORDER_ITEMS = `
 `;
 
 // Requirement: sequence management (setval on SERIAL columns)
-// Moves each SERIAL sequence to the table's highest id, since the seed
-// inserted explicit ids. Multiple statements; takes no parameters.
 export const SYNC_SEQUENCES = `
   SELECT setval(pg_get_serial_sequence('customers', 'customer_id'), MAX(customer_id)) FROM customers;
   SELECT setval(pg_get_serial_sequence('restaurants', 'restaurant_id'), MAX(restaurant_id)) FROM restaurants;
@@ -85,8 +67,6 @@ export const SYNC_SEQUENCES = `
 `;
 
 // Requirement: aggregate with GROUP BY / HAVING (data-integrity check)
-// Returns every order whose stored subtotal differs from the sum of its
-// line items. An empty result means all subtotals are consistent.
 export const FIND_SUBTOTAL_MISMATCHES = `
   SELECT o.order_id,
          o.subtotal,
@@ -97,10 +77,7 @@ export const FIND_SUBTOTAL_MISMATCHES = `
   HAVING o.subtotal <> COALESCE(SUM(oi.quantity * oi.unit_price), 0);
 `;
 
-// Requirement: 3+ table JOIN with aggregation (json_agg) — used by
-// scripts/seed-mongo.js so every review and delivery event references a
-// real order. One row per order, with the customer's name, the
-// restaurant's cuisine, and the order's dishes as a JSON array.
+// Requirement: 3+ table JOIN with aggregation (json_agg), used by seed-mongo.js.
 export const GET_ORDERS_FOR_MONGO_SEED = `
   SELECT o.order_id,
          o.customer_id,
@@ -123,7 +100,6 @@ export const GET_ORDERS_FOR_MONGO_SEED = `
 `;
 
 // Requirement: scalar subqueries
-// Row counts for every table, printed as the seed summary.
 export const COUNT_ALL_TABLES = `
   SELECT (SELECT COUNT(*) FROM customers)::int           AS customers,
          (SELECT COUNT(*) FROM restaurants)::int         AS restaurants,
@@ -135,7 +111,6 @@ export const COUNT_ALL_TABLES = `
 `;
 
 // Requirement: aggregate with GROUP BY
-// Number of orders in each status, most common first.
 export const COUNT_ORDERS_BY_STATUS = `
   SELECT status, COUNT(*)::int AS orders
   FROM orders

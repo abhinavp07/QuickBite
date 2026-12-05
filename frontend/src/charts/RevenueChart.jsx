@@ -5,9 +5,6 @@ import ChartTooltip from './ChartTooltip.jsx';
 import { CHART, axisTick, formatDay, moneyTickFormatter } from './theme.js';
 import { formatCount, formatMoney } from '../format.js';
 
-// Revenue over time (Aggregation #2): one series, so no legend (the card
-// title names it). 2px line over a 10% wash, crosshair + tooltip on hover,
-// a marker only on the hovered point.
 export const periodLabel = (day, groupBy) => (groupBy === 'week'
   ? `Week of ${formatDay(day, { month: 'short', day: 'numeric', year: 'numeric' })}`
   : formatDay(day, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }));

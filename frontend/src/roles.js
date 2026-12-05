@@ -1,11 +1,8 @@
-// The three user types from the design doc and the navigation each one sees.
-// (UI configuration only; the users themselves come from GET /api/users.)
-
 export const ROLES = {
   customer: {
     label: 'Customer',
-    group: 'Customers', // <optgroup> label in the "Acting as" dropdown
-    usersKey: 'customers', // key in the /api/users response
+    group: 'Customers',
+    usersKey: 'customers',
     idKey: 'customerId',
     nav: [
       { to: '/', label: 'Restaurants', end: true },

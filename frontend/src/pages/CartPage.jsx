@@ -11,8 +11,6 @@ import { formatDateTime, formatMoney, plural, roundCents } from '../format.js';
 const TIP_PERCENTS = [0, 10, 15, 20];
 const MAX_TIP = 999.99; // the API's limit for tip
 
-// "/cart" — review the cart and place the order (CUD #1, POST /api/orders).
-// Remounted per customer, so a confirmation never shows for the wrong user.
 export default function CartPage() {
   const { user } = useActingAs();
   return <Checkout key={user.key} customerId={user.id} />;
@@ -20,7 +18,7 @@ export default function CartPage() {
 
 function Checkout({ customerId }) {
   const cart = useCart();
-  const [placed, setPlaced] = useState(null); // { order, trackingEventLogged, shownTotal }
+  const [placed, setPlaced] = useState(null);
 
   if (placed) return <Confirmation {...placed} />;
 
@@ -38,7 +36,6 @@ function Checkout({ customerId }) {
   return <CartReview key={cart.restaurant.restaurantId} customerId={customerId} onPlaced={setPlaced} />;
 }
 
-// Parses the tip choice into a number, or an error message.
 function tipAmount(choice, custom, subtotal) {
   if (choice !== 'custom') return { tip: roundCents((subtotal * Number(choice)) / 100) };
   if (custom.trim() === '') return { tip: 0 };
@@ -51,8 +48,6 @@ function tipAmount(choice, custom, subtotal) {
 
 function CartReview({ customerId, onPlaced }) {
   const cart = useCart();
-  // Re-read the menu: current prices, availability, open/closed and the
-  // delivery fee all come from the API, not from what was saved in the cart.
   const menu = useApi(`/restaurants/${cart.restaurant.restaurantId}/menu`);
   const [tipChoice, setTipChoice] = useState('15');
   const [customTip, setCustomTip] = useState('');
@@ -103,8 +98,6 @@ function CartReview({ customerId, onPlaced }) {
       onPlaced({ ...result, shownTotal: total });
     } catch (err) {
       setSubmitError(err);
-      // Menu or restaurant changed (item gone, restaurant closed…): refresh
-      // so the cart shows what's wrong. The cart itself is kept.
       if (err.status === 400 || err.status === 409) menu.reload();
     } finally {
       inFlight.current = false;

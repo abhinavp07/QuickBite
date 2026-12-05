@@ -1,15 +1,5 @@
-// SQL for placing, reading and updating orders. Columns are aliased to
-// camelCase for JSON.
 import { DELIVERY_FEE_SQL } from './restaurants.js';
 
-// ---------------------------------------------------------------------
-// Order detail / history (shared SELECT, static text only)
-// ---------------------------------------------------------------------
-
-// One row per order: totals, customer (name and delivery address, for the
-// restaurant's incoming orders), restaurant, driver (NULL until assigned) and
-// line items aggregated into JSON. Joins 6 tables; drivers is a LEFT JOIN
-// because orders start unassigned. Combined below with a WHERE clause.
 const ORDER_SELECT = `
   SELECT o.order_id                                AS "orderId",
          o.status,
@@ -47,19 +37,14 @@ const ORDER_SELECT = `
 `;
 const ORDER_GROUP_BY = `GROUP BY o.order_id, c.customer_id, r.restaurant_id, d.driver_id`;
 
-// Requirement: 3+ table op #1 — "Order history/detail" (orders, order_items,
-// menu_items, restaurants, drivers). One order by id; no row means 404.
+// Requirement: 3+ table op #1 — "Order history/detail".
 export const GET_ORDER = `
   ${ORDER_SELECT}
   WHERE o.order_id = $1
   ${ORDER_GROUP_BY};
 `;
 
-// Requirement: 3+ table op #1 — "Order history/detail" (orders, order_items,
-// menu_items, restaurants, drivers), and User query #2 — "order status
-// filter" (orders).
-//   $1 customer id   $2 status or NULL for all   $3 limit   $4 offset
-// Newest first. Uses the orders(customer_id) B-tree index.
+// Requirement: 3+ table op #1 — "Order history/detail"; User query #2 — "order status filter".
 export const GET_CUSTOMER_ORDERS = `
   ${ORDER_SELECT}
   WHERE o.customer_id = $1
@@ -69,14 +54,7 @@ export const GET_CUSTOMER_ORDERS = `
   LIMIT $3 OFFSET $4;
 `;
 
-// Requirement: 3+ table op #1 — "Order history/detail" (orders, order_items,
-// menu_items, restaurants, drivers, customers), and User query #2 — "order
-// status filter" (orders). A restaurant's incoming orders, for its manager.
-//   $1 restaurant id
-//   $2 statuses to include, as a text array, or NULL for all
-//   $3 limit   $4 offset
-//   $5 TRUE = oldest first (the work queue), FALSE = newest first
-// Uses the orders(restaurant_id, placed_at) B-tree index.
+// Requirement: 3+ table op #1 — "Order history/detail"; User query #2 — "order status filter".
 export const GET_RESTAURANT_ORDERS = `
   ${ORDER_SELECT}
   WHERE o.restaurant_id = $1
@@ -89,8 +67,6 @@ export const GET_RESTAURANT_ORDERS = `
 `;
 
 // Requirement: User query #2 — "order status filter" (orders).
-// Number of a restaurant's orders in each status, for the filter tabs and
-// for paging through GET_RESTAURANT_ORDERS. Statuses with no orders are absent.
 export const COUNT_RESTAURANT_ORDERS_BY_STATUS = `
   SELECT status, COUNT(*)::int AS count
   FROM orders
@@ -99,7 +75,6 @@ export const COUNT_RESTAURANT_ORDERS_BY_STATUS = `
 `;
 
 // Requirement: User query #2 — "order status filter" (orders).
-// Total matching orders, for paging through GET_CUSTOMER_ORDERS.
 export const COUNT_CUSTOMER_ORDERS = `
   SELECT COUNT(*)::int AS total
   FROM orders
@@ -107,12 +82,7 @@ export const COUNT_CUSTOMER_ORDERS = `
     AND ($2::text IS NULL OR status = $2);
 `;
 
-// ---------------------------------------------------------------------
-// Place order — CUD #1, all inside one transaction
-// ---------------------------------------------------------------------
-
 // Requirement: CUD #1 — "Place order (transaction)", step 1.
-// Checks the customer exists.
 export const GET_CUSTOMER_ID = `
   SELECT customer_id AS "customerId"
   FROM customers
@@ -120,8 +90,6 @@ export const GET_CUSTOMER_ID = `
 `;
 
 // Requirement: CUD #1 — "Place order (transaction)", step 2.
-// Reads the restaurant and takes a share lock on it, so it can't be
-// closed or deleted until the order commits.
 export const LOCK_RESTAURANT_FOR_ORDER = `
   SELECT restaurant_id AS "restaurantId",
          is_open       AS "isOpen"
@@ -130,11 +98,7 @@ export const LOCK_RESTAURANT_FOR_ORDER = `
   FOR SHARE;
 `;
 
-// Requirement: CUD #1 — "Place order (transaction)", step 3: look up
-// current prices. Only items on this restaurant's menu are returned. The
-// share lock stops a concurrent edit from changing a price or availability
-// between this check and the insert below.
-//   $1 restaurant id   $2 menu item ids (int[])
+// Requirement: CUD #1 — "Place order (transaction)", step 3: look up current prices.
 export const LOCK_MENU_ITEMS_FOR_ORDER = `
   SELECT menu_item_id AS "menuItemId",
          name,
@@ -146,10 +110,7 @@ export const LOCK_MENU_ITEMS_FOR_ORDER = `
   FOR SHARE;
 `;
 
-// Requirement: CUD #1 — "Place order (transaction)", step 4: insert the
-// order. Starts with subtotal 0 (set in step 6) and status 'placed'.
-// Delivery fee: DELIVERY_FEE_SQL ($2.99, or $3.99 for price tier 3-4).
-//   $1 customer id   $2 restaurant id   $3 tip
+// Requirement: CUD #1 — "Place order (transaction)", step 4: insert the order.
 export const INSERT_ORDER = `
   INSERT INTO orders (customer_id, restaurant_id, status, delivery_fee, tip)
   SELECT $1, r.restaurant_id, 'placed',
@@ -160,12 +121,7 @@ export const INSERT_ORDER = `
   RETURNING order_id AS "orderId", placed_at AS "placedAt";
 `;
 
-// Requirement: CUD #1 — "Place order (transaction)", step 5: insert all
-// line items in one statement, copying each item's CURRENT menu price into
-// unit_price (the price snapshot). Prices come from the database, never
-// from the client. Unavailable or other-restaurant items are skipped, so
-// the caller compares rowCount with the number requested.
-//   $1 order id   $2 menu item ids (int[])   $3 quantities (int[])   $4 restaurant id
+// Requirement: CUD #1 — "Place order (transaction)", step 5: insert line items at current prices.
 export const INSERT_ORDER_ITEMS_AT_CURRENT_PRICE = `
   INSERT INTO order_items (order_id, menu_item_id, quantity, unit_price)
   SELECT $1, mi.menu_item_id, req.quantity, mi.price
@@ -175,9 +131,7 @@ export const INSERT_ORDER_ITEMS_AT_CURRENT_PRICE = `
     AND mi.is_available;
 `;
 
-// Requirement: CUD #1 — "Place order (transaction)", step 6: compute the
-// subtotal from the inserted line items (exact NUMERIC arithmetic), so
-// subtotal always equals SUM(quantity * unit_price).
+// Requirement: CUD #1 — "Place order (transaction)", step 6: set the subtotal.
 export const SET_ORDER_SUBTOTAL = `
   UPDATE orders o
   SET subtotal = s.total
@@ -187,13 +141,7 @@ export const SET_ORDER_SUBTOTAL = `
   WHERE o.order_id = $1;
 `;
 
-// ---------------------------------------------------------------------
-// Update order — CUD #2
-// ---------------------------------------------------------------------
-
-// Requirement: CUD #2 — "update/cancel order". Reads an order's current
-// status and locks the row (FOR UPDATE) so two status changes can't both
-// pass the transition check.
+// Requirement: CUD #2 — "update/cancel order".
 export const LOCK_ORDER = `
   SELECT order_id  AS "orderId",
          status,
@@ -203,10 +151,7 @@ export const LOCK_ORDER = `
   FOR UPDATE;
 `;
 
-// Requirement: CUD #2 — "update/cancel order". Sets the new status;
-// delivered_at is stamped when (and only when) the order is delivered.
-// Returns the time of the change for the matching MongoDB event.
-//   $1 order id   $2 new status
+// Requirement: CUD #2 — "update/cancel order".
 export const UPDATE_ORDER_STATUS = `
   UPDATE orders
   SET status       = $2::text,
@@ -217,10 +162,7 @@ export const UPDATE_ORDER_STATUS = `
   RETURNING COALESCE(delivered_at, now()) AS "changedAt";
 `;
 
-// Requirement: CUD #2 — "update/cancel order" (assign driver, an
-// Administrator operation). Only orders not yet out for delivery can be
-// (re)assigned; zero rows updated means the order is missing or too far along.
-//   $1 order id   $2 driver id
+// Requirement: CUD #2 — "update/cancel order" (assign driver).
 export const ASSIGN_DRIVER = `
   UPDATE orders
   SET driver_id = $2
@@ -237,8 +179,7 @@ export const GET_DRIVER = `
   WHERE driver_id = $1;
 `;
 
-// Requirement: none — existence/status check (404 vs 409 decisions, and
-// "the backend checks PostgreSQL first" before reading MongoDB tracking).
+// Requirement: none — order existence/status check.
 export const GET_ORDER_STATUS = `
   SELECT order_id AS "orderId",
          status

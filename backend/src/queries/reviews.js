@@ -1,10 +1,4 @@
-// SQL used to validate reviews before they are written to MongoDB
-// ("write review: SQL validation + MongoDB insert" in the design doc).
-// MongoDB can't enforce foreign keys, so the backend checks PostgreSQL first.
-
-// Requirement: none — validation for the review form (NoSQL "App
-// reads/writes NoSQL"). The order, who placed it, its status and
-// restaurant, and the customer's name (copied into the review document).
+// Requirement: none — review form validation.
 export const GET_ORDER_FOR_REVIEW = `
   SELECT o.order_id      AS "orderId",
          o.customer_id   AS "customerId",
@@ -16,8 +10,7 @@ export const GET_ORDER_FOR_REVIEW = `
   WHERE o.order_id = $1;
 `;
 
-// Requirement: none — validation for per-dish ratings: the dishes that were
-// actually in this order, with their names (copied into dishRatings).
+// Requirement: none — per-dish rating validation.
 export const GET_ORDER_DISHES = `
   SELECT mi.menu_item_id AS "menuItemId",
          mi.name

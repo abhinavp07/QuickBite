@@ -13,10 +13,6 @@ const SORTS = {
 
 const minutes = (m) => `${m.toFixed(1)} min`;
 
-// "/drivers" — Driver Leaderboard (Dynamic Output B, Aggregation #2):
-// GET /api/analytics/driver-leaderboard?days|start&end&rankBy=
-// A ranked table: click a column heading to rank by it. Date range and sort
-// live in the URL.
 export default function DriversPage() {
   const [params, setParams] = useSearchParams();
   const range = rangeFromParams(params);

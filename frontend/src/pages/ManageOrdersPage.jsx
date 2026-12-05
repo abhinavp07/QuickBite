@@ -12,8 +12,6 @@ import { formatAgo, formatDateTime, formatMoney } from '../format.js';
 const PAGE_SIZE = 25;
 const REFRESH_MS = 30_000;
 
-// Filter tabs. "Active" is the work queue (oldest first); the others are
-// history (newest first).
 const ACTIVE = ['placed', 'preparing', 'out_for_delivery'];
 const TABS = [
   { key: 'active', label: 'Active', statuses: ACTIVE, sort: 'oldest' },
@@ -21,12 +19,6 @@ const TABS = [
   { key: 'all', label: 'All', statuses: null, sort: 'newest' },
 ];
 
-// "/manage/orders" — the manager's incoming orders:
-//   GET   /api/restaurants/:id/orders?status=&sort=&limit=&offset=  (User query #2)
-//   PATCH /api/orders/:id/status   advance or cancel (CUD #2, + MongoDB event)
-//   PATCH /api/orders/:id/driver   assign a driver (GET /api/drivers for the list)
-// The buttons come from each order's nextStatuses, so only moves the API
-// allows are offered. Refreshes every 30 seconds to pick up new orders.
 export default function ManageOrdersPage() {
   const { user } = useActingAs();
   return <IncomingOrders key={user.restaurantId} restaurantId={user.restaurantId} restaurantName={user.restaurantName} />;
@@ -41,9 +33,9 @@ function IncomingOrders({ restaurantId, restaurantName }) {
     status: tab.statuses?.join(','), sort: tab.sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE,
   });
   const drivers = useApi('/drivers');
-  const [busy, setBusy] = useState(null); // orderId with a request in flight
-  const [rowError, setRowError] = useState(null); // { orderId, message }
-  const [cancelling, setCancelling] = useState(null); // orderId with the cancel form open
+  const [busy, setBusy] = useState(null);
+  const [rowError, setRowError] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
   const [flash, setFlash] = useState(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -67,8 +59,6 @@ function IncomingOrders({ restaurantId, restaurantName }) {
     });
   };
 
-  // Runs one change to an order, then refreshes the list. On a 409 (someone
-  // else changed the order first) the list refreshes too, to show why.
   const change = async (orderId, request, message) => {
     setBusy(orderId);
     setRowError(null);

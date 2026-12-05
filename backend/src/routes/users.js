@@ -1,8 +1,4 @@
-// GET /api/users — everyone the "Acting as" switcher can select, by role:
-// { customers: [...], managers: [...], admins: [...] }
-// Customers and managers come from PostgreSQL; admins from backend config
-// (ADMIN_NAMES), since the schema has no admins table. Drivers are not a
-// switcher role (see GET /api/drivers).
+// GET /api/users
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { adminUsers } from '../db/config.js';

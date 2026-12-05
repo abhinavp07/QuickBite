@@ -1,5 +1,3 @@
-// Entry point: loads .env, starts the HTTP server, and closes both
-// database connections on shutdown.
 import './env.js'; // must stay first: later imports read process.env when loaded
 import app from './app.js';
 import { serverSettings } from './db/config.js';

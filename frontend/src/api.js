@@ -1,24 +1,14 @@
-// The only place the frontend talks to the backend. Every page gets its data
-// through these helpers (no hard-coded data in the frontend).
-//
-//   api.get('/restaurants', { cuisine: 'Thai' })      → GET  {VITE_API_URL}/api/restaurants?cuisine=Thai
-//   api.post('/orders', { customerId, ... })          → POST with a JSON body
-//
-// Failed requests throw ApiError with the backend's message
-// ({ error: { status, message, details } }).
-
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(status, message, details) {
     super(message);
     this.name = 'ApiError';
-    this.status = status; // 0 = could not reach the API
+    this.status = status;
     this.details = details;
   }
 }
 
-// Builds the URL; query values that are undefined, null or '' are left out.
 function buildUrl(path, query) {
   const url = new URL(`${API_URL}/api${path}`);
   for (const [key, value] of Object.entries(query ?? {})) {

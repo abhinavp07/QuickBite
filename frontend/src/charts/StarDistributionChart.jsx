@@ -5,9 +5,6 @@ import ChartTooltip from './ChartTooltip.jsx';
 import { CHART, axisTick } from './theme.js';
 import { formatCount, plural } from '../format.js';
 
-// Star distribution (Review Insights, NoSQL access pattern 2): five bars in
-// their natural order (5 stars on top), one hue, share printed at each tip.
-// A visually hidden table gives screen readers the same numbers.
 export default function StarDistributionChart({ distribution }) {
   const rows = [...distribution].reverse().map((d) => ({ ...d, label: `${d.stars} ★` }));
   return (

@@ -10,20 +10,13 @@ import ReviewCard from '../components/ReviewCard.jsx';
 import { isActiveStatus } from '../orderStatus.js';
 import { formatDateTime, formatMoney } from '../format.js';
 
-const REFRESH_MS = 30_000; // how often an active order's status and timeline refresh
+const REFRESH_MS = 30_000;
 
-// "/orders/:id" — one order: items and totals, restaurant and driver
-// (3+ table op #1, GET /api/orders/:id), the delivery timeline
-// (NoSQL access pattern 3, GET /api/orders/:id/tracking), and for delivered
-// orders the review: shown if there is one (GET /api/orders/:id/review),
-// otherwise the "Leave a review" form for the customer who ordered.
 export default function OrderDetailPage() {
   const { id } = useParams();
   return <OrderView key={id} id={id} />;
 }
 
-// Who may look at an order here. Not security (there's no login), just
-// keeps each role on its own orders.
 function canView(user, order) {
   if (user.role === 'admin') return true;
   if (user.role === 'manager') return order.restaurant.restaurantId === user.restaurantId;
@@ -37,7 +30,6 @@ function OrderView({ id }) {
   const o = order.data;
   const allowed = o ? canView(user, o) : false;
 
-  // Refresh while the order is still moving.
   const { reload: reloadOrder } = order;
   const { reload: reloadTracking } = tracking;
   const active = o ? isActiveStatus(o.status) : false;

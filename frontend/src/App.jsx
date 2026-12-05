@@ -17,7 +17,6 @@ import Status from './components/Status.jsx';
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 const dashboard = <Suspense fallback={<Status loading />}><DashboardPage /></Suspense>;
 
-// Which roles may open each page. Browsing restaurants is open to everyone.
 const guard = (roles, page) => <RequireRole roles={roles}>{page}</RequireRole>;
 
 export default function App() {

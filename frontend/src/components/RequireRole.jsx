@@ -2,8 +2,6 @@ import { useActingAs } from '../context/ActingAsContext.jsx';
 import { ROLES } from '../roles.js';
 import Status from './Status.jsx';
 
-// Shows its children only when acting as one of `roles`; otherwise explains
-// which user type the page is for. (Not security: there is no auth.)
 export default function RequireRole({ roles, children }) {
   const { user, loading, error } = useActingAs();
 

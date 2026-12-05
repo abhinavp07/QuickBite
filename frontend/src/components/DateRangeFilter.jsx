@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { formatRange } from '../charts/theme.js';
 
 export const RANGE_PRESETS = [7, 30, 90];
-const MAX_RANGE_DAYS = 731; // the analytics API's limit (two years)
+const MAX_RANGE_DAYS = 731;
 
-// Reads the range from URL params: ?days=7, or ?start=…&end=… for a custom
-// range. Nothing set = the default last 30 days.
 export function rangeFromParams(params) {
   const start = params.get('start');
   const end = params.get('end');
@@ -14,10 +12,8 @@ export function rangeFromParams(params) {
   return { days: RANGE_PRESETS.includes(days) ? days : 30 };
 }
 
-// The query the analytics API takes for a range.
 export const rangeQuery = (range) => (range.start ? { start: range.start, end: range.end } : { days: range.days });
 
-// Writes a range into URL params (keeping the others).
 export function withRange(params, range) {
   const next = new URLSearchParams(params);
   next.delete('days'); next.delete('start'); next.delete('end');
@@ -25,10 +21,6 @@ export function withRange(params, range) {
   return next;
 }
 
-// Preset buttons (7 / 30 / 90 days) and a custom from–to range.
-//   value:  { days } | { start, end }
-//   actual: { start, end } the API reported for the current range, shown as
-//           text and used to prefill the custom inputs.
 export default function DateRangeFilter({ value, actual, onChange }) {
   const custom = Boolean(value.start);
   const [draft, setDraft] = useState({ start: value.start ?? '', end: value.end ?? '' });

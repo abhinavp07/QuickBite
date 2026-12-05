@@ -2,12 +2,6 @@ import { useState } from 'react';
 import { formatDateTime, plural } from '../format.js';
 import { isActiveStatus } from '../orderStatus.js';
 
-// Vertical delivery timeline from GET /api/orders/:id/tracking
-// (delivery_events, oldest first). Event documents differ by type, so each
-// type reads only the fields it has. Consecutive LOCATION_PING events are
-// folded into one "On the way" step that can be expanded.
-// While the order is active, the steps still to come are shown greyed out.
-
 const time = (ts) => new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const minutesBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 60000);
 
@@ -55,7 +49,6 @@ function describe(event, driverName) {
   }
 }
 
-// Later steps that haven't happened yet, by order status.
 const UPCOMING = [
   { type: 'PREPARING', title: 'Restaurant prepares your food' },
   { type: 'PICKED_UP', title: 'Driver picks it up' },
@@ -95,7 +88,6 @@ export default function DeliveryTimeline({ events, order }) {
   const driverName = (driverId) => (order.driver && order.driver.driverId === driverId
     ? order.driver.name : `driver #${driverId}`);
 
-  // Fold runs of LOCATION_PING into one group.
   const steps = [];
   for (const e of events) {
     const prev = steps[steps.length - 1];

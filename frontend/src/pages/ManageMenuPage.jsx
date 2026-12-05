@@ -6,19 +6,10 @@ import { useActingAs } from '../context/ActingAsContext.jsx';
 import Status from '../components/Status.jsx';
 import { formatMoney, plural } from '../format.js';
 
-// Column sizes from the schema (name VARCHAR(120), category VARCHAR(50),
-// price NUMERIC(8,2) > 0). The API checks these too; repeating them here
-// lets the form point at the problem before saving.
 const MAX_NAME = 120;
 const MAX_CATEGORY = 50;
 const MAX_PRICE = 999999.99;
 
-// "/manage/menu" — the manager's menu editor (CUD #2, "Menu item CRUD"):
-//   GET    /api/restaurants/:id/menu?includeUnavailable=true
-//   POST   /api/restaurants/:id/menu-items
-//   PUT    /api/menu-items/:id      (edit, and the Available switch)
-//   DELETE /api/menu-items/:id      (deleted, or hidden if it was ever ordered)
-// Rows are edited in place; one row at a time.
 export default function ManageMenuPage() {
   const { user } = useActingAs();
   return <MenuEditor key={user.restaurantId} restaurantId={user.restaurantId} restaurantName={user.restaurantName} />;
@@ -26,17 +17,16 @@ export default function ManageMenuPage() {
 
 function MenuEditor({ restaurantId, restaurantName }) {
   const menu = useApi(`/restaurants/${restaurantId}/menu`, { includeUnavailable: true });
-  const [editing, setEditing] = useState(null); // null | 'new' | menuItemId
-  const [confirmDelete, setConfirmDelete] = useState(null); // menuItemId
-  const [busy, setBusy] = useState(null); // menuItemId (or 'new') with a request in flight
-  const [rowError, setRowError] = useState(null); // { id, message }
-  const [flash, setFlash] = useState(null); // { tone, text }
+  const [editing, setEditing] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [rowError, setRowError] = useState(null);
+  const [flash, setFlash] = useState(null);
 
   const categories = menu.data?.categories ?? [];
   const items = categories.flatMap((c) => c.items.map((i) => ({ ...i, category: c.category })));
   const hiddenCount = items.filter((i) => !i.isAvailable).length;
 
-  // Runs one change, then reloads the menu. Returns true on success.
   const run = async (id, request, successMessage) => {
     setBusy(id);
     setRowError(null);
@@ -229,7 +219,6 @@ function ItemRow({ item, busy, error, confirming, onEdit, onToggle, onAskDelete,
   );
 }
 
-// Checks the fields; returns { values } ready for the API, or { errors }.
 function validate(form) {
   const errors = {};
   const name = form.name.trim();
@@ -247,8 +236,6 @@ function validate(form) {
   return { values: { name, category, price, isAvailable: form.isAvailable } };
 }
 
-// A table row with inputs, for adding (no item) or editing an item.
-// Enter saves, Escape cancels.
 function EditorRow({ item, categories, saving, error, onSave, onCancel }) {
   const [form, setForm] = useState(() => ({
     name: item?.name ?? '',

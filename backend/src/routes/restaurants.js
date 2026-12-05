@@ -1,5 +1,3 @@
-// GET /api/restaurants            search + filters, with ratings from MongoDB
-// GET /api/restaurants/:id/menu   a restaurant's menu grouped by category
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { reviews } from '../db/mongo.js';
@@ -15,9 +13,6 @@ import {
 
 const router = Router();
 
-// Average rating and review count per restaurant id, from MongoDB.
-// Returns null (instead of failing the whole request) if MongoDB is
-// unavailable, so the restaurant list still loads without ratings.
 async function ratingsByRestaurant(restaurantIds) {
   if (restaurantIds.length === 0) return new Map();
   try {
@@ -30,12 +25,6 @@ async function ratingsByRestaurant(restaurantIds) {
 }
 
 // GET /api/restaurants?search=&cuisine=&priceTier=
-// Requirement: User query #1 (restaurant search + filters), merged with a
-// MongoDB aggregation (avg rating, review count).
-// Each restaurant gets:
-//   avgRating    number, or null if it has no reviews
-//   reviewCount  number (0 if no reviews)
-// Both are null when MongoDB could not be reached.
 router.get('/', async (req, res) => {
   const search = optionalString(req.query.search, 'search', { maxLength: 100 });
   const cuisine = optionalString(req.query.cuisine, 'cuisine', { maxLength: 50 });
@@ -59,8 +48,6 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/restaurants/:id/menu?includeUnavailable=false
-// { restaurant: {...}, categories: [{ category, items: [{ menuItemId, name, price, isAvailable }] }] }
-// Only available items unless includeUnavailable=true (manager view).
 router.get('/:id/menu', async (req, res) => {
   const restaurantId = requireId(req.params.id, 'id');
   const includeUnavailable = optionalBoolean(req.query.includeUnavailable, 'includeUnavailable');
@@ -74,12 +61,9 @@ router.get('/:id/menu', async (req, res) => {
   res.json({ restaurant: restaurant.rows[0], categories: menu.rows });
 });
 
-// POST /api/restaurants/:id/menu-items — handler lives with the other menu
-// item routes in routes/menuItems.js.
+// POST /api/restaurants/:id/menu-items
 router.post('/:id/menu-items', createMenuItem);
 
-// Review endpoints scoped to a restaurant — handlers in routes/reviews.js.
-// Incoming orders for the restaurant's manager — handler in routes/orders.js.
 router.get('/:id/orders', listRestaurantOrders);
 
 router.get('/:id/reviews', listRestaurantReviews);

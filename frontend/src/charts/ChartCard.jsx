@@ -1,9 +1,5 @@
 import { useId, useState } from 'react';
 
-// A chart in a card with a Chart / Table switch, so every value can be read
-// without hovering (the table is the accessible view of the same data).
-//   chart, table: render functions; empty: message shown instead of both.
-//   stale: data is reloading; the previous render stays, dimmed.
 export default function ChartCard({ title, subtitle, chart, table, empty, stale, loading, error, onRetry, className = '' }) {
   const [view, setView] = useState('chart');
   const headingId = useId();

@@ -1,29 +1,15 @@
-// Shows what the reviews { restaurantId: 1, createdAt: -1 } index does for
-// access pattern 1: the 10 newest reviews for a restaurant.
-// Requirement (NoSQL): "Collections, seed data, index" (the explain script).
-//
-//   npm run mongo:explain
-//   RESTAURANT_ID=3 npm run mongo:explain
-//
-// Steps: drop the index if present, explain("executionStats") the query,
-// create the index, explain again, then print both runs side by side.
-// Leaves the index in place. Needs `npm run seed:mongo` first.
-
 import { MongoClient } from 'mongodb';
 import { mongoSettings } from '../backend/src/db/config.js';
 
 const RESTAURANT_ID = Number(process.env.RESTAURANT_ID ?? 5);
 const LIMIT = 10;
 
-// Same keys and name as database/mongo/create-indexes.js.
 const INDEX_KEYS = { restaurantId: 1, createdAt: -1 };
 const INDEX_NAME = 'restaurantId_1_createdAt_-1';
 
-// Access pattern 1: newest reviews for a restaurant.
 const newestReviews = (reviews) =>
   reviews.find({ restaurantId: RESTAURANT_ID }).sort({ createdAt: -1 }).limit(LIMIT);
 
-// Drops any index on reviews with exactly INDEX_KEYS, whatever its name.
 async function dropIndexIfPresent(reviews) {
   const wanted = JSON.stringify(INDEX_KEYS);
   for (const ix of await reviews.indexes()) {
@@ -35,7 +21,6 @@ async function dropIndexIfPresent(reviews) {
   return false;
 }
 
-// Flattens a plan tree into its stage names, top stage first.
 function stageNames(node, out = []) {
   if (!node) return out;
   out.push(node.stage);

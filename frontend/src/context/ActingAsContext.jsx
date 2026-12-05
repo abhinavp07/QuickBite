@@ -1,9 +1,3 @@
-// "Acting as" user switcher state (authentication is out of scope).
-// Loads every selectable user from GET /api/users and keeps the selection
-// in React context, remembered across reloads in localStorage.
-//
-//   const { user, setActingAs, usersByRole, loading, error } = useActingAs();
-//   user = { key: 'manager:3', role: 'manager', id: 3, name, restaurantId, restaurantName } | null
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
@@ -13,7 +7,6 @@ import { ROLES, ROLE_ORDER } from '../roles.js';
 const STORAGE_KEY = 'quickbite.actingAs';
 const ActingAsContext = createContext(null);
 
-// API users → [{ role, users: [{ key, role, id, name, ... }] }] in role order.
 function groupUsers(response) {
   return ROLE_ORDER.map((role) => {
     const { usersKey, idKey } = ROLES[role];
@@ -44,8 +37,6 @@ export function ActingAsProvider({ children }) {
 
   const allUsers = useMemo(() => usersByRole.flatMap((g) => g.users), [usersByRole]);
 
-  // The selected user; falls back to the first user if the saved one no
-  // longer exists (e.g. after reseeding).
   const user = useMemo(
     () => allUsers.find((u) => u.key === selectedKey) ?? allUsers[0] ?? null,
     [allUsers, selectedKey],

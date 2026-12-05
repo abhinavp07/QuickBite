@@ -4,7 +4,6 @@ import { useCart } from '../context/CartContext.jsx';
 import { ROLES } from '../roles.js';
 import ActingAsSelect from './ActingAsSelect.jsx';
 
-// Brand, the current role's links, and the "Acting as" switcher.
 export default function Navbar() {
   const { user } = useActingAs();
   const cart = useCart();

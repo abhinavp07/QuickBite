@@ -1,11 +1,3 @@
-// Connection settings, read from environment variables. Used by the backend
-// (src/db/postgres.js, src/db/mongo.js) and by the seed/explain scripts in
-// /scripts, so both connect the same way. This module has no dependencies
-// and does not load .env itself: the backend loads it in src/env.js, the
-// root npm scripts with node --env-file-if-exists.
-
-// HTTP server: port and the browser origins allowed by CORS
-// (comma-separated; the Vite dev server by default).
 export function serverSettings() {
   return {
     port: Number(process.env.PORT ?? 4000),
@@ -16,9 +8,6 @@ export function serverSettings() {
   };
 }
 
-// Administrator users for the "Acting as" switcher. The design doc's schema
-// has no admins table, so admins are configured here instead
-// (ADMIN_NAMES, comma-separated). Ids are positions in that list, from 1.
 export function adminUsers() {
   return (process.env.ADMIN_NAMES ?? 'Platform Admin')
     .split(',')
@@ -27,7 +16,6 @@ export function adminUsers() {
     .map((name, i) => ({ adminId: i + 1, name }));
 }
 
-// PostgreSQL: DATABASE_URL, or a URL built from POSTGRES_*.
 export function pgConnectionString() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB } = process.env;
@@ -40,8 +28,6 @@ export function pgConnectionString() {
     + `@${host}:${port}/${encodeURIComponent(POSTGRES_DB)}`;
 }
 
-// MongoDB: MONGO_URL, or a URL built from MONGO_* (the root user, so
-// authSource=admin). The database name is MONGO_DB.
 export function mongoSettings() {
   const dbName = process.env.MONGO_DB ?? 'quickbite';
   if (process.env.MONGO_URL) return { url: process.env.MONGO_URL, dbName };

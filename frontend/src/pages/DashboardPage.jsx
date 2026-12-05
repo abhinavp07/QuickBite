@@ -11,13 +11,6 @@ import { formatRange } from '../charts/theme.js';
 
 const TOP_ITEMS = 10;
 
-// "/dashboard" — Restaurant Sales Dashboard (Dynamic Output A):
-//   GET /api/analytics/revenue    KPI tiles + revenue over time (Aggregation #2, User query #2)
-//   GET /api/analytics/top-items  top 10 by units sold (3+ table op #2, Aggregation #1)
-// Filters (one row, scoping everything below): restaurant, date range
-// (default last 30 days), day/week. They live in the URL; any change
-// re-fetches both charts. A manager sees their own restaurant; an
-// administrator can pick any restaurant or all of them.
 export default function DashboardPage() {
   const { user } = useActingAs();
   const [params, setParams] = useSearchParams();

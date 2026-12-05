@@ -1,4 +1,3 @@
-// Loading / error / empty states, so every page shows them the same way.
 export default function Status({ loading, error, empty, onRetry }) {
   if (loading) return <p className="status muted">Loading…</p>;
   if (error) {

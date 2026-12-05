@@ -5,11 +5,10 @@ import ChartTooltip from './ChartTooltip.jsx';
 import { CHART, axisTick } from './theme.js';
 import { formatMoney } from '../format.js';
 
-const ROW = 34; // px per bar band
+const ROW = 34;
 const MAX_LABEL = 28;
 const shorten = (text) => (text.length > MAX_LABEL ? `${text.slice(0, MAX_LABEL - 1)}…` : text);
 
-// Item label on the category axis: "1. Pad Thai" (tied items share a rank).
 function ItemTick({ x, y, payload, items }) {
   const item = items.find((i) => i.menuItemId === payload.value);
   if (!item) return null;
@@ -22,9 +21,6 @@ function ItemTick({ x, y, payload, items }) {
   );
 }
 
-// Top items (Aggregation #1, RANK()): ranked horizontal bars, best seller on
-// top, one hue. Bars are thin (18px) with a rounded data end and the units
-// sold printed at the tip; the hovered band lifts and shows revenue too.
 export function TopItemsChart({ items, showRestaurant }) {
   const height = items.length * ROW + 8;
   return (

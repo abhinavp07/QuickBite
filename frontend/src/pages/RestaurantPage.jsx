@@ -13,9 +13,6 @@ import { formatMoney, formatPriceTier, plural } from '../format.js';
 // The API accepts review pages 1-1000.
 const toPage = (value) => Math.min(1000, Math.max(1, Number.parseInt(value, 10) || 1));
 
-// "/restaurants/:id" — menu by category with "Add to cart" (view menu, SQL),
-// review insights (NoSQL access pattern 2) and newest reviews, paginated
-// with ?page= (NoSQL access pattern 1).
 export default function RestaurantPage() {
   const { id } = useParams();
   // Remount per restaurant, so one restaurant's data never shows on another's page.
@@ -61,7 +58,7 @@ function RestaurantView({ id }) {
 function Menu({ restaurant, categories }) {
   const { user } = useActingAs();
   const cart = useCart();
-  const [conflict, setConflict] = useState(null); // item waiting on "start a new cart?"
+  const [conflict, setConflict] = useState(null);
   const canOrder = cart.enabled && restaurant.isOpen;
 
   const add = (item) => {
@@ -124,7 +121,6 @@ function Menu({ restaurant, categories }) {
   );
 }
 
-// Side panel: what's in the cart, with a link to check out.
 function CartSummary({ restaurant }) {
   const cart = useCart();
   if (!cart.enabled) return null;

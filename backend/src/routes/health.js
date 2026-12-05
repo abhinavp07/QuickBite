@@ -1,5 +1,4 @@
-// GET /api/health — checks both databases.
-// 200 when both answer, 503 when either doesn't; the body says which.
+// GET /api/health
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { mongoDb } from '../db/mongo.js';
@@ -7,7 +6,6 @@ import * as Q from '../queries/common.js';
 
 const router = Router();
 
-// Runs one check, timing it and capturing any error instead of throwing.
 async function check(fn) {
   const start = performance.now();
   try {

@@ -1,23 +1,3 @@
-// Seeds MongoDB with QuickBite reviews and delivery tracking events.
-//
-//   npm run seed:mongo                 # needs PostgreSQL seeded first (npm run seed:sql)
-//   npm run seed:mongo -- --dry-run    # no databases needed: rebuilds the SQL seed data
-//                                      # in memory and generates documents from it
-//
-// Every document points at a real order: the script reads the orders from
-// PostgreSQL and builds
-//   reviews          ~20,000 docs, one per reviewed delivered order
-//   delivery_events  a tracking timeline for every order: the full sequence for
-//                    delivered orders, a partial one for orders still in progress,
-//                    and placed + cancelled for cancelled orders
-// Event timestamps line up with orders.placed_at / delivered_at.
-//
-// Idempotent: drops both collections and recreates them. It deliberately creates
-// NO indexes (only MongoDB's automatic _id index), so the index script can show
-// explain() before and after. Re-run the index script after every reseed.
-//
-// Connects with MONGO_URL, or builds a URL from MONGO_* in .env.
-
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { MongoClient } from 'mongodb';
@@ -25,14 +5,10 @@ import { faker } from '@faker-js/faker';
 import * as Q from '../backend/src/queries/seed.js';
 import { generate as generateSqlData } from './seed-sql.js';
 import { pgConnectionString, mongoSettings } from '../backend/src/db/config.js';
-// The fixed 12-tag vocabulary, shared with the API's review form and validation.
 import {
   POSITIVE_TAGS, NEGATIVE_TAGS, FAST_TAG, SLOW_TAG,
 } from '../backend/src/domain/reviewTags.js';
 
-// ---------------------------------------------------------------------
-// Settings
-// ---------------------------------------------------------------------
 const SEED = Number(process.env.SEED ?? 42);
 const DRY_RUN = process.argv.includes('--dry-run');
 
@@ -56,9 +32,6 @@ const CUSTOMER_SPREAD_DEG = 0.08; // customers live further out
 const CANCEL_REASONS = ['customer_changed_mind', 'restaurant_too_busy', 'item_unavailable',
   'payment_issue'];
 
-// ---------------------------------------------------------------------
-// Review text, by star rating. Functions receive the featured dish and cuisine.
-// ---------------------------------------------------------------------
 const TITLES = {
   5: [(d) => `Amazing ${d}`, (d) => `Perfect ${d}`, () => 'Best in town', () => 'Will order again'],
   4: [(d) => `Great ${d}`, () => 'Really good', () => 'Solid choice', (d, c) => `Good ${c} food`],
@@ -93,9 +66,6 @@ const CLOSING_SENTENCES = {
   1: ['Do not recommend.', 'Asked for a refund.'],
 };
 
-// ---------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------
 const pick = (arr) => faker.helpers.arrayElement(arr);
 const randInt = (min, max) => faker.number.int({ min, max });
 const randFloat = (min, max) => faker.number.float({ min, max });
@@ -107,7 +77,6 @@ const round5 = (x) => Math.round(x * 1e5) / 1e5;
 
 const geoPoint = ([lng, lat]) => ({ type: 'Point', coordinates: [round5(lng), round5(lat)] });
 
-// A fixed random location per restaurant / customer, created on first use.
 function locator(spread) {
   const cache = new Map();
   return (id) => {
@@ -134,11 +103,6 @@ function alongRoute(from, to, fraction) {
 // Approximately normal noise with mean 0 (sum of uniforms).
 const noise = (scale) => (randFloat(-1, 1) + randFloat(-1, 1) + randFloat(-1, 1)) * scale;
 
-// ---------------------------------------------------------------------
-// delivery_events
-// Fields differ by event type; driverId and location appear once a
-// driver has the order.
-// ---------------------------------------------------------------------
 function deliveryEvents(o) {
   const placed = o.placed_at.getTime();
   const restaurantPt = restaurantLocation(o.restaurant_id);
@@ -175,8 +139,6 @@ function deliveryEvents(o) {
 
   if (o.status === 'preparing') return events;
 
-  // Pickup and drive. Delivered orders end exactly at delivered_at;
-  // out_for_delivery orders are still driving at NOW.
   let pickedUp;
   let end;
   let tripEstimateMs;
@@ -227,10 +189,7 @@ function deliveryEvents(o) {
   return events;
 }
 
-// ---------------------------------------------------------------------
-// reviews
-// ---------------------------------------------------------------------
-const restaurantQuality = new Map(); // restaurant_id -> average star rating it earns
+const restaurantQuality = new Map();
 const qualityOf = (id) => {
   if (!restaurantQuality.has(id)) restaurantQuality.set(id, randFloat(3.4, 4.6));
   return restaurantQuality.get(id);
@@ -241,8 +200,6 @@ function review(o) {
   const speed = minutes < FAST_DELIVERY_MINUTES ? 'fast'
     : minutes > SLOW_DELIVERY_MINUTES ? 'slow' : 'normal';
   const speedEffect = { fast: 0.3, normal: 0, slow: -0.8 }[speed];
-  // Mostly around the restaurant's quality, plus a few outright bad experiences
-  // (real review sites see more 1-star reviews than a bell curve predicts).
   const rating = chance(0.03)
     ? 1
     : clamp(Math.round(qualityOf(o.restaurant_id) + speedEffect + noise(0.6)), 1, 5);
@@ -254,8 +211,6 @@ function review(o) {
     pick(CLOSING_SENTENCES[rating]),
   ].filter(Boolean);
 
-  // Tags: positive for good reviews, negative for bad, a mix for 3 stars;
-  // delivery-speed tags only when the delivery really was fast or slow.
   let tagPool;
   if (rating >= 4) tagPool = [...POSITIVE_TAGS, ...(speed === 'fast' ? [FAST_TAG] : [])];
   else if (rating <= 2) tagPool = [...NEGATIVE_TAGS, ...(speed === 'slow' ? [SLOW_TAG] : [])];
@@ -263,19 +218,15 @@ function review(o) {
   const tagCount = weighted([[0, 15], [1, 30], [2, 35], [3, 20]]);
   const tags = faker.helpers.arrayElements(tagPool, Math.min(tagCount, tagPool.length));
 
-  // Posted 10 min to 3 days after delivery. For recent orders, where that
-  // would land in the future, pick a random time between delivery and now
-  // instead of clamping (clamping gave many reviews the same createdAt).
   const deliveredAt = o.delivered_at.getTime();
   let createdAt = deliveredAt + randInt(10 * MINUTE, 72 * HOUR);
   if (createdAt > NOW - MINUTE) createdAt = deliveredAt + randFloat(0, 1) * (NOW - MINUTE - deliveredAt);
 
-  // Optional fields are left out entirely (not empty), so shapes vary.
   const doc = {
     restaurantId: o.restaurant_id,
     orderId: o.order_id,
     customerId: o.customer_id,
-    customerName: o.customer_name, // copied; can go stale (see design doc)
+    customerName: o.customer_name,
     rating,
     title: pick(TITLES[rating])(dish, o.cuisine),
     body: sentences.join(' '),
@@ -289,15 +240,11 @@ function review(o) {
     doc.photos = Array.from({ length: randInt(1, 3) },
       (_, i) => `https://picsum.photos/seed/quickbite-${o.order_id}-${i}/800/600`);
   }
-  doc.helpfulVotes = Math.floor(randFloat(0, 1) ** 4 * 40); // most 0, a few popular
+  doc.helpfulVotes = Math.floor(randFloat(0, 1) ** 4 * 40);
   doc.createdAt = new Date(Math.max(deliveredAt, createdAt));
   return doc;
 }
 
-// ---------------------------------------------------------------------
-// Loading orders
-// Both sources return the same shape as GET_ORDERS_FOR_MONGO_SEED rows.
-// ---------------------------------------------------------------------
 async function ordersFromPostgres() {
   const client = new pg.Client({ connectionString: pgConnectionString() });
   await client.connect();
@@ -330,10 +277,6 @@ function ordersFromSqlSeed() {
   }));
 }
 
-// ---------------------------------------------------------------------
-// Writing
-// ---------------------------------------------------------------------
-// Collects documents and inserts them in batches; in a dry run it only counts.
 class BatchWriter {
   constructor(collection) {
     this.collection = collection;
@@ -356,7 +299,6 @@ class BatchWriter {
   }
 }
 
-// Drops and recreates a collection. No indexes besides the automatic _id.
 async function freshCollection(db, name) {
   await db.collection(name).drop().catch((err) => {
     if (err.codeName !== 'NamespaceNotFound') throw err;
@@ -364,9 +306,6 @@ async function freshCollection(db, name) {
   return db.createCollection(name);
 }
 
-// ---------------------------------------------------------------------
-// Checks: event timelines line up with the SQL order times.
-// ---------------------------------------------------------------------
 function checkTimeline(o, events) {
   for (let i = 1; i < events.length; i++) {
     if (events[i].timestamp < events[i - 1].timestamp) {
@@ -384,9 +323,6 @@ function checkTimeline(o, events) {
   if (last.timestamp.getTime() > NOW) throw new Error(`order ${o.order_id}: event in the future`);
 }
 
-// ---------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------
 async function main() {
   const orders = DRY_RUN ? ordersFromSqlSeed() : await ordersFromPostgres();
   const delivered = orders.filter((o) => o.status === 'delivered');
@@ -394,8 +330,6 @@ async function main() {
     throw new Error('No delivered orders found in PostgreSQL. Run npm run seed:sql first.');
   }
 
-  // Seed faker after loading orders, so the documents come out the same
-  // whether the orders came from PostgreSQL or the in-memory dry run.
   faker.seed(SEED + 1);
 
   let client;
@@ -429,7 +363,7 @@ async function main() {
     await events.flush();
 
     const reviewed = faker.helpers.arrayElements(delivered, Math.min(TARGET_REVIEWS, delivered.length))
-      .sort((a, b) => a.delivered_at - b.delivered_at); // insert in roughly time order
+      .sort((a, b) => a.delivered_at - b.delivered_at);
     const reviews = new BatchWriter(reviewsColl);
     let sample;
     for (const o of reviewed) {

@@ -1,24 +1,9 @@
-// The acting customer's cart, kept in React context and saved to
-// localStorage per customer (switching users switches carts).
-//
-// An order is for one restaurant, so the cart holds items from one
-// restaurant at a time. The cart only remembers what was picked:
-// menu item ids, quantities, and the name/price seen when adding (for
-// display). The cart page re-reads the menu before checkout, and the
-// server always charges current prices.
-//
-//   const cart = useCart();
-//   cart.restaurant  { restaurantId, name } | null
-//   cart.items       [{ menuItemId, name, price, quantity }]
-//   cart.addItem(restaurant, item)  → { added: true } | { conflict: true }
-//   cart.startNewCart(restaurant, item), cart.setQuantity(id, n), cart.removeItem(id), cart.clear()
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
 import { useActingAs } from './ActingAsContext.jsx';
 import { roundCents } from '../format.js';
 
-// Same limit the API enforces per line (POST /api/orders).
 export const MAX_QUANTITY = 20;
 
 const EMPTY_CART = { restaurant: null, items: [] };
@@ -32,7 +17,6 @@ function readCart(key) {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved && Array.isArray(saved.items) && saved.items.length > 0 && saved.restaurant) return saved;
   } catch {
-    // Unreadable saved cart: start empty.
   }
   return EMPTY_CART;
 }
@@ -45,9 +29,7 @@ export function CartProvider({ children }) {
   const { user } = useActingAs();
   const key = storageKey(user);
 
-  // The cart is stored together with the key it belongs to. When the acting
-  // user changes, the other user's cart is loaded during render, so a cart is
-  // never saved under the wrong customer.
+  // Load the new customer's cart during render when the user changes.
   const [state, setState] = useState(() => ({ key, cart: readCart(key) }));
   let current = state;
   if (state.key !== key) {
@@ -101,7 +83,7 @@ export function CartProvider({ children }) {
   const clear = useCallback(() => update(() => EMPTY_CART), [update]);
 
   const value = useMemo(() => ({
-    enabled: key !== null, // only customers have a cart
+    enabled: key !== null,
     restaurant: cart.restaurant,
     items: cart.items,
     itemCount: cart.items.reduce((n, i) => n + i.quantity, 0),

@@ -2,8 +2,6 @@ import { useState } from 'react';
 import Stars from './Stars.jsx';
 import { formatDate, formatTag, plural } from '../format.js';
 
-// One review document. Optional fields (title, body, tags, dishRatings,
-// photos) vary between reviews, so each part only shows when present.
 export default function ReviewCard({ review }) {
   return (
     <article className="review">
@@ -40,7 +38,6 @@ export default function ReviewCard({ review }) {
   );
 }
 
-// Thumbnail that falls back to a plain link if the image can't load.
 function ReviewPhoto({ url, n }) {
   const [failed, setFailed] = useState(false);
   return (

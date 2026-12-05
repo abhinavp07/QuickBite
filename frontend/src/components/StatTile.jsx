@@ -1,4 +1,3 @@
-// KPI tile: label, then the value (sans, semibold, proportional figures).
 export default function StatTile({ label, value, note }) {
   return (
     <div className="stat-tile card">

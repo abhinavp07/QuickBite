@@ -2,8 +2,6 @@ import { useId, useState } from 'react';
 
 const WORDS = ['Terrible', 'Bad', 'Okay', 'Good', 'Excellent'];
 
-// 1-5 star picker built from radio buttons, so it works with the keyboard
-// (arrow keys) and screen readers. value 0 = nothing picked.
 export default function StarInput({ value, onChange, label, size = 'large', invalid = false }) {
   const name = useId();
   const [hover, setHover] = useState(0);

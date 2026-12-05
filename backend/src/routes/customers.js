@@ -1,10 +1,4 @@
 // GET /api/customers/:id/orders?status=&limit=&offset=
-// Requirement: 3+ table op #1 — "Order history/detail" (orders, order_items,
-// menu_items, restaurants, drivers), and User query #2 — "order status filter".
-// → { orders: [...], total, limit, offset }  newest first
-// Each delivered order also gets `reviewed` (true/false) from MongoDB, so the
-// page can offer "Leave a review"; it is null for other statuses, or for all
-// orders if MongoDB can't be reached (the history itself still loads).
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import { reviews } from '../db/mongo.js';
@@ -43,7 +37,6 @@ router.get('/:id/orders', async (req, res) => {
   });
 });
 
-// Set of the given order ids that have a review, or null if MongoDB is down.
 async function reviewedOrderIds(orderIds) {
   if (orderIds.length === 0) return new Set();
   try {

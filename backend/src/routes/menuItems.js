@@ -1,13 +1,3 @@
-// Restaurant Manager menu management.
-// Requirement: CUD #2 — "Menu item CRUD" (menu_items).
-//   POST   /api/restaurants/:id/menu-items   (createMenuItem, mounted by routes/restaurants.js)
-//   PUT    /api/menu-items/:id
-//   DELETE /api/menu-items/:id
-//
-// Body for POST and PUT: { name, category, price, isAvailable }
-// (isAvailable is optional on POST and defaults to true; PUT replaces all four).
-// Rule violations caught by the database, such as a price that isn't
-// greater than 0, come back as 400 with the field and constraint named.
 import { Router } from 'express';
 import { query, withTransaction } from '../db/postgres.js';
 import { HttpError } from '../middleware/errors.js';
@@ -18,7 +8,6 @@ import {
 
 const router = Router();
 
-// Validates the editable fields. Lengths match the VARCHAR columns.
 function parseMenuItem(body, { isAvailableDefault } = {}) {
   return {
     name: bodyRequiredText(body.name, 'name', { maxLength: 120 }),
@@ -30,7 +19,7 @@ function parseMenuItem(body, { isAvailableDefault } = {}) {
   };
 }
 
-// POST /api/restaurants/:id/menu-items → 201 { menuItem }
+// POST /api/restaurants/:id/menu-items
 export async function createMenuItem(req, res) {
   const restaurantId = requireId(req.params.id, 'id');
   const item = parseMenuItem(requireBody(req), { isAvailableDefault: true });
@@ -44,8 +33,7 @@ export async function createMenuItem(req, res) {
   res.status(201).location(`/api/menu-items/${rows[0].menuItemId}`).json({ menuItem: rows[0] });
 }
 
-// PUT /api/menu-items/:id → 200 { menuItem }
-// Setting isAvailable back to true restores a soft-deleted item.
+// PUT /api/menu-items/:id
 router.put('/:id', async (req, res) => {
   const menuItemId = requireId(req.params.id, 'id');
   const item = parseMenuItem(requireBody(req));
@@ -58,9 +46,6 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/menu-items/:id
-//   never ordered      → row deleted:            200 { menuItemId, result: "deleted" }
-//   ordered before     → soft-deleted (hidden):  200 { menuItemId, result: "deactivated", menuItem }
-// so past orders keep their line items (fk7 is ON DELETE RESTRICT).
 router.delete('/:id', async (req, res) => {
   const menuItemId = requireId(req.params.id, 'id');
 

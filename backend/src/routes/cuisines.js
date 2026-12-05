@@ -1,5 +1,4 @@
-// GET /api/cuisines — distinct cuisines for the restaurant filter dropdown,
-// as a plain array of strings: ["American", "Indian", ...]
+// GET /api/cuisines
 import { Router } from 'express';
 import { query } from '../db/postgres.js';
 import * as Q from '../queries/restaurants.js';

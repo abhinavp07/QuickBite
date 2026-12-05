@@ -1,6 +1,3 @@
-// Shared MongoDB client, created once per process. The driver connects
-// lazily on the first operation and reconnects on its own, so the server
-// can start while MongoDB is still down.
 import { MongoClient } from 'mongodb';
 import { mongoSettings } from './config.js';
 
@@ -12,7 +9,6 @@ export const mongoClient = new MongoClient(url, {
 
 export const mongoDb = mongoClient.db(dbName);
 
-// The two collections from the design doc.
 export const reviews = mongoDb.collection('reviews');
 export const deliveryEvents = mongoDb.collection('delivery_events');
 

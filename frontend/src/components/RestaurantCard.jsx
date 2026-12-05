@@ -2,8 +2,6 @@ import { Link } from 'react-router';
 import Stars from './Stars.jsx';
 import { formatCount, formatPriceTier } from '../format.js';
 
-// Rating line for a restaurant. reviewCount is null when the API couldn't
-// reach MongoDB, which is different from "no reviews yet".
 export function RatingLine({ avgRating, reviewCount }) {
   if (reviewCount === null) return <span className="muted">Ratings unavailable</span>;
   if (reviewCount === 0 || avgRating === null) return <span className="muted">No reviews yet</span>;

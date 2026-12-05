@@ -9,10 +9,6 @@ import { formatDateTime, formatMoney, plural } from '../format.js';
 
 const PAGE_SIZE = 20;
 
-// "/orders" — the acting customer's order history, newest first
-// (3+ table op #1), filtered by status (User query #2):
-// GET /api/customers/:id/orders?status=&limit=&offset=
-// Status and page are kept in the URL (?status=&page=).
 export default function OrdersPage() {
   const { user } = useActingAs();
   const [params, setParams] = useSearchParams();

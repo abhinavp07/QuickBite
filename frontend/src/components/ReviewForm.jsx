@@ -4,24 +4,17 @@ import { useApi } from '../hooks/useApi.js';
 import { formatTag } from '../format.js';
 import StarInput from './StarInput.jsx';
 
-// Limits the API enforces for POST /api/reviews (repeated here only so the
-// form can stop you before you submit).
 const MAX_TAGS = 5;
 const MAX_TITLE = 100;
 const MAX_BODY = 2000;
 
-// "Leave a review" for a delivered order (POST /api/reviews → MongoDB).
-// The tag checkboxes come from GET /api/reviews/tags; per-dish ratings are
-// offered for the dishes in this order and are optional.
-// onSubmitted(review) runs after a successful post; onAlreadyReviewed()
-// when the API says this order has a review already (e.g. from another tab).
 export default function ReviewForm({ order, customerId, onSubmitted, onAlreadyReviewed }) {
   const tagOptions = useApi('/reviews/tags');
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [tags, setTags] = useState([]);
-  const [dishRatings, setDishRatings] = useState({}); // menuItemId → 1-5
+  const [dishRatings, setDishRatings] = useState({});
   const [showRatingError, setShowRatingError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -44,7 +37,6 @@ export default function ReviewForm({ order, customerId, onSubmitted, onAlreadyRe
     setSubmitting(true);
     setError(null);
 
-    // Optional fields are only sent when filled in.
     const review = { orderId: order.orderId, customerId, rating };
     if (title.trim()) review.title = title.trim();
     if (body.trim()) review.body = body.trim();
